@@ -18,11 +18,9 @@ For reviewers: start with **Tradeoffs** and the docs in `/docs`.
 
 ---
 
-## Demo
+## Run it locally
 
-Hosted demo: **coming soon** (Vercel preview + production split). Until then, local run is the fastest way to evaluate behavior.
-
-For a guided walkthrough, open an issue with the use case; a short recording can be prioritized once hosting is wired.
+There is no hosted demo; the app needs your own Clerk and Liveblocks keys. Copy `.env.example` to `.env.local`, add the keys, then run `npm install && npm run dev`. Open the same board in two browsers to see presence and live edits.
 
 ---
 
