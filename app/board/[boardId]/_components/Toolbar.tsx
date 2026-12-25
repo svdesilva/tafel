@@ -18,8 +18,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useUndo, useRedo, useCanUndo, useCanRedo } from "@/liveblocks.config";
+import { useUndo, useRedo, useCanUndo, useCanRedo, useSelf } from "@/liveblocks.config";
 import { cn } from "@/lib/utils";
+import ReadOnlyBanner from "./ReadOnlyBanner";
 
 const TOOLS: { type: ToolType; icon: React.ReactNode; label: string }[] = [
   { type: "select", icon: <MousePointer2 className="h-5 w-5" />, label: "Select (V)" },
@@ -69,6 +70,10 @@ export default function Toolbar() {
   const redo = useRedo();
   const canUndo = useCanUndo();
   const canRedo = useCanRedo();
+  // Derived from the access the auth endpoint granted, so it cannot drift from the server.
+  const canWrite = useSelf((me) => me.canWrite);
+
+  if (!canWrite) return <ReadOnlyBanner />;
 
   return (
     <div className="absolute left-4 top-20 z-10 flex flex-col gap-3 bg-white rounded-xl shadow-lg px-3 py-3 border">

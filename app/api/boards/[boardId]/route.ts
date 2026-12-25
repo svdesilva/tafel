@@ -1,29 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
-import fs from "fs/promises";
-import path from "path";
-
-const DB_PATH = path.join(process.cwd(), "data", "boards.json");
-
-interface Board {
-  id: string;
-  title: string;
-  ownerId: string;
-  createdAt: number;
-}
-
-async function readBoards(): Promise<Board[]> {
-  try {
-    const raw = await fs.readFile(DB_PATH, "utf-8");
-    return JSON.parse(raw);
-  } catch {
-    return [];
-  }
-}
-
-async function writeBoards(boards: Board[]): Promise<void> {
-  await fs.mkdir(path.dirname(DB_PATH), { recursive: true });
-  await fs.writeFile(DB_PATH, JSON.stringify(boards, null, 2));
-}
+import { readBoards, writeBoards } from "@/lib/boards";
+import { canEditBoard, canViewBoard, resolveBoardRole } from "@/lib/permissions";
 
 export async function GET(
   _req: Request,
@@ -37,9 +14,13 @@ export async function GET(
   const board = boards.find((b) => b.id === boardId);
 
   if (!board) return new Response("Not found", { status: 404 });
-  if (board.ownerId !== userId) return new Response("Forbidden", { status: 403 });
 
-  return Response.json(board);
+  // Viewers need the metadata (title) to render the board chrome; the
+  // Liveblocks auth endpoint separately limits them to read-only storage.
+  const role = resolveBoardRole(board, userId);
+  if (!canViewBoard(role)) return new Response("Forbidden", { status: 403 });
+
+  return Response.json({ ...board, role });
 }
 
 export async function DELETE(
@@ -54,7 +35,9 @@ export async function DELETE(
   const board = boards.find((b) => b.id === boardId);
 
   if (!board) return new Response("Not found", { status: 404 });
-  if (board.ownerId !== userId) return new Response("Forbidden", { status: 403 });
+  if (!canEditBoard(resolveBoardRole(board, userId))) {
+    return new Response("Forbidden", { status: 403 });
+  }
 
   const updated = boards.filter((b) => b.id !== boardId);
   await writeBoards(updated);

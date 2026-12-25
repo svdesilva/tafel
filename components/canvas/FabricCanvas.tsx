@@ -16,6 +16,7 @@ import {
 import { LiveObject } from "@liveblocks/client";
 import { nanoid } from "nanoid";
 import { throttle } from "lodash";
+import { useSelf } from "@/liveblocks.config";
 import { useToolStore } from "@/store/useToolStore";
 import {
   useStorage,
@@ -89,6 +90,12 @@ export default function FabricCanvas() {
   useEffect(() => { strokeColorRef.current = strokeColor; }, [strokeColor]);
   useEffect(() => { fillColorRef.current = fillColor; }, [fillColor]);
   useEffect(() => { strokeWidthRef.current = strokeWidth; }, [strokeWidth]);
+
+  // Read-only sessions (docs/board-permissions.md): the server rejects writes,
+  // this just keeps the UI from offering them.
+  const canWrite = useSelf((me) => me.canWrite);
+  const canWriteRef = useRef(canWrite);
+  useEffect(() => { canWriteRef.current = canWrite; }, [canWrite]);
 
   const addObject = useMutation(({ storage }, obj: CanvasObjectLson) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -312,7 +319,7 @@ export default function FabricCanvas() {
       }
 
       const tool = activeToolRef.current;
-      if (tool === "select") return;
+      if (tool === "select" || !canWriteRef.current) return;
 
       if (tool === "sticky-note") {
         createStickyNote(pointer.x, pointer.y);
@@ -738,6 +745,27 @@ export default function FabricCanvas() {
       isSyncingFromRemote.current = false;
     }
   }, [objects]);
+
+  // Viewers can pan and zoom but never select, drag or draw. Runs after the
+  // tool effect above so it wins when a shortcut tries to switch tools.
+  useEffect(() => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    if (canWrite) {
+      canvas.skipTargetFind = false;
+      return;
+    }
+    if (activeTool !== "select") {
+      useToolStore.getState().setActiveTool("select");
+      return;
+    }
+    canvas.isDrawingMode = false;
+    canvas.selection = false;
+    canvas.skipTargetFind = true;
+    canvas.defaultCursor = "default";
+    canvas.discardActiveObject();
+    canvas.requestRenderAll();
+  }, [canWrite, activeTool]);
 
   return (
     <div className="w-full h-full relative overflow-hidden">

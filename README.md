@@ -115,6 +115,7 @@ Open `http://localhost:3000`.
 - [`ROADMAP.md`](ROADMAP.md)
 - [`docs/metrics-and-outcomes.md`](docs/metrics-and-outcomes.md)
 - [`docs/release-checklist.md`](docs/release-checklist.md)
+- [`docs/board-permissions.md`](docs/board-permissions.md) — owner edits, link holders view, enforced at the Liveblocks auth endpoint
 
 Cross-repo ADRs that are not code-bound live in [**decisions**](https://github.com/svdesilva/decisions).
 
