@@ -1,4 +1,4 @@
-import type { CanvasObject } from "@/types/canvas";
+import type { ArrowObject, CanvasObject } from "@/types/canvas";
 
 export function buildArrowPath(x1: number, y1: number, x2: number, y2: number): string {
   const angle = Math.atan2(y2 - y1, x2 - x1);
@@ -159,4 +159,34 @@ export function getDeserializedFabricArgs(obj: CanvasObject): {
         },
       };
   }
+}
+
+export interface CloneCanvasObjectOptions {
+  /** Id for the copy (callers generate it so the function stays pure). */
+  id: string;
+  dx?: number;
+  dy?: number;
+  createdAt?: number;
+}
+
+/**
+ * Returns a copy of a stored canvas object shifted by `dx`/`dy`, as used by
+ * "duplicate". Arrows keep their endpoints in sync with the offset.
+ */
+export function cloneCanvasObject<
+  T extends { id: string; type: string; x: number; y: number; createdAt: number },
+>(obj: T, { id, dx = 20, dy = 20, createdAt = Date.now() }: CloneCanvasObjectOptions): T {
+  const copy: T = { ...obj, id, x: obj.x + dx, y: obj.y + dy, createdAt };
+
+  if (obj.type === "arrow") {
+    const arrow = obj as Partial<Pick<ArrowObject, "x1" | "y1" | "x2" | "y2">>;
+    Object.assign(copy, {
+      x1: (arrow.x1 ?? obj.x) + dx,
+      y1: (arrow.y1 ?? obj.y) + dy,
+      x2: (arrow.x2 ?? obj.x) + dx,
+      y2: (arrow.y2 ?? obj.y) + dy,
+    });
+  }
+
+  return copy;
 }

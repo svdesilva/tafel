@@ -107,6 +107,7 @@ Open `http://localhost:3000`.
 - Real-time canvas editing + live cursors
 - Drawing tools (shapes, text, freehand) — see code for the exact tool matrix
 - Undo / redo
+- Keyboard shortcuts for tools and editing (press `?` on a board for the full list)
 
 ---
 
