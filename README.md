@@ -105,6 +105,7 @@ Open `http://localhost:3000`.
 - Sign up / sign in (Clerk)
 - Board CRUD
 - Real-time canvas editing + live cursors
+- Pan (space + drag), wheel zoom, and zoom controls (in / out, 100%, fit to content)
 - Drawing tools (shapes, text, freehand) — see code for the exact tool matrix
 - Undo / redo
 

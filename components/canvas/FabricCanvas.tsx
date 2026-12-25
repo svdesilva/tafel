@@ -17,6 +17,8 @@ import { LiveObject } from "@liveblocks/client";
 import { nanoid } from "nanoid";
 import { throttle } from "lodash";
 import { useToolStore } from "@/store/useToolStore";
+import { useCanvasStore } from "@/store/useCanvasStore";
+import { clampZoom } from "@/lib/viewport";
 import {
   useStorage,
   useMutation,
@@ -244,6 +246,8 @@ export default function FabricCanvas() {
     canvas.freeDrawingBrush.width = strokeWidthRef.current;
 
     fabricRef.current = canvas;
+    // Expose the instance to chrome outside this component (zoom controls).
+    useCanvasStore.getState().setCanvas(canvas);
 
     let isPanning = false;
     let spaceDown = false;
@@ -505,8 +509,9 @@ export default function FabricCanvas() {
       const we = e.e as WheelEvent;
       let zoom = canvas.getZoom();
       zoom *= 0.999 ** we.deltaY;
-      zoom = Math.min(Math.max(zoom, 0.1), 10);
+      zoom = clampZoom(zoom);
       canvas.zoomToPoint(new Point(we.offsetX, we.offsetY), zoom);
+      useCanvasStore.getState().setZoom(zoom);
       we.preventDefault();
       we.stopPropagation();
     });
@@ -622,6 +627,7 @@ export default function FabricCanvas() {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("resize", handleResize);
+      useCanvasStore.getState().setCanvas(null);
       canvas.dispose();
       fabricRef.current = null;
     };
