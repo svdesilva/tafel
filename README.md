@@ -103,7 +103,7 @@ Open `http://localhost:3000`.
 ## Features (current)
 
 - Sign up / sign in (Clerk)
-- Board CRUD
+- Board CRUD, with starter templates (blank, kanban, retrospective)
 - Real-time canvas editing + live cursors
 - Drawing tools (shapes, text, freehand) — see code for the exact tool matrix
 - Undo / redo
