@@ -8,6 +8,7 @@ import Canvas from "./Canvas";
 import Toolbar from "./Toolbar";
 import Info from "./Info";
 import Participants from "./Participants";
+import ZoomControls from "./ZoomControls";
 
 interface RoomProps {
   boardId: string;
@@ -32,6 +33,7 @@ function BoardRoom({ boardId }: { boardId: string }) {
         <Participants />
         <Toolbar />
         <Canvas />
+        <ZoomControls />
       </div>
     </RoomProvider>
   );
