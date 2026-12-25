@@ -10,7 +10,7 @@ This is a working list, not a promise schedule. Items are ordered by **risk redu
 
 ## Medium term
 
-4. **Board permissions model** — share links, read-only vs edit, basic abuse considerations.
+4. **Board permissions model** — read-only vs edit shipped (see [`docs/board-permissions.md`](docs/board-permissions.md)); share links / invites and basic abuse considerations still open.
 5. **Performance budget** — large boards, many objects; define what “good” latency means for interactions.
 
 ## Explicit non-goals (for now)
