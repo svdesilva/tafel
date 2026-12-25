@@ -5,10 +5,10 @@ import { LiveMap } from "@liveblocks/client";
 import { Suspense } from "react";
 import { RoomProvider } from "@/liveblocks.config";
 import Canvas from "./Canvas";
+import ZoomControls from "./ZoomControls";
 import Toolbar from "./Toolbar";
 import Info from "./Info";
 import Participants from "./Participants";
-import ZoomControls from "./ZoomControls";
 
 interface RoomProps {
   boardId: string;
