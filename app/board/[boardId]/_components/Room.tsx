@@ -8,6 +8,7 @@ import Canvas from "./Canvas";
 import Toolbar from "./Toolbar";
 import Info from "./Info";
 import Participants from "./Participants";
+import RoomErrorReporter from "./RoomErrorReporter";
 
 interface RoomProps {
   boardId: string;
@@ -27,6 +28,7 @@ function BoardRoom({ boardId }: { boardId: string }) {
         objects: new LiveMap(),
       }}
     >
+      <RoomErrorReporter boardId={boardId} />
       <div className="relative w-full h-screen overflow-hidden bg-neutral-100">
         <Info boardId={boardId} />
         <Participants />
