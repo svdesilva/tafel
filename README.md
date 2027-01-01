@@ -1,4 +1,6 @@
-# Collaborative whiteboard (real-time)
+# Tafel: a real-time collaborative whiteboard
+
+**Try it in your browser:** [tafel.netlify.app](https://tafel.netlify.app/) (suggested Netlify URL; open the demo board, no account needed).
 
 This repository is a **reference build** for collaboration product work end-to-end: crisp problem framing, explicit tradeoffs, and a codebase that is straightforward for engineers to extend.
 
@@ -20,7 +22,45 @@ For reviewers: start with **Tradeoffs** and the docs in `/docs`.
 
 ## Run it locally
 
-There is no hosted demo; the app needs your own Clerk and Liveblocks keys. Copy `.env.example` to `.env.local`, add the keys, then run `npm install && npm run dev`. Open the same board in two browsers to see presence and live edits.
+The app needs your own Clerk and Liveblocks keys. Copy `.env.example` to `.env.local`, add the keys, then run `npm ci && npm run dev`. Open `/demo` (or the same board) in two browsers to see presence and live edits.
+
+---
+
+## Website and public demo
+
+Signed-out visitors land on a product page at `/` with a **Try the demo board** button. `/demo` opens one shared, public Liveblocks room without an account:
+
+- Guests get a random display name and colour (for example "Quiet Heron (guest)"), kept in an `httpOnly` cookie so reconnects reuse the same identity.
+- The auth endpoint (`app/api/liveblocks-auth/route.ts`) authorizes guests for **exactly one allow-listed room**, `tafel-demo:playground`. Guests cannot open real boards, cannot create new demo rooms, and wildcard room patterns are rejected. The rules live in `lib/access.ts` and are unit-tested in `tests/` (`npm test`).
+- Signed-in users can open the demo too, and any board created through the app (boards are shared by link with other signed-in users, as before). Rooms not created through `/api/boards` are refused.
+- The demo board is public and may be wiped at any time. Set `DEMO_ENABLED=false` to switch guest access off; each guest counts as a Liveblocks monthly active user.
+
+---
+
+## Deploy on Netlify
+
+`netlify.toml` configures everything; Netlify's Next.js runtime is detected automatically.
+
+1. In Netlify: **Add new project > Import an existing project**, pick this repository. Suggested site name: `tafel` (URL `https://tafel.netlify.app/`, if the name is free).
+2. Build settings (already in `netlify.toml`): base directory empty, build command `npm run build`, publish directory `.next`, Node 22.
+3. **Site configuration > Environment variables**, add:
+
+   | Variable | Value | Scope |
+   |----------|-------|-------|
+   | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk publishable key (`pk_live_...` for production, `pk_test_...` works for a trial) | Builds + runtime. Public, do not mark as secret. |
+   | `CLERK_SECRET_KEY` | Clerk secret key (`sk_...`) | Runtime (functions). Secret. |
+   | `LIVEBLOCKS_SECRET_KEY` | Liveblocks secret key (`sk_...`) | Runtime (functions). Secret. |
+   | `NEXT_PUBLIC_CLERK_SIGN_IN_URL` | `/sign-in` | Builds + runtime |
+   | `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | `/sign-up` | Builds + runtime |
+   | `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` | `/dashboard` | Builds + runtime |
+   | `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | `/dashboard` | Builds + runtime |
+   | `DEMO_ENABLED` | `true` (default) or `false` | Runtime, optional |
+
+   If Netlify's secret scanning flags the publishable key (it is inlined into the client bundle by design), add `SECRETS_SCAN_OMIT_KEYS=NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`.
+4. **Clerk dashboard:** a development instance (`pk_test_`) works on any domain, so the Netlify URL works straight away for a trial. For a production instance (`pk_live_`), Clerk requires a domain you own: add it under **Domains**, create the DNS records Clerk lists, and point that domain at the Netlify site. `*.netlify.app` cannot be used for a Clerk production instance.
+5. Deploy. No secrets are needed at build time: only the public Clerk publishable key.
+
+Boards are stored as Liveblocks rooms (metadata `ownerId`, `title`), not on disk, so they survive serverless deploys.
 
 ---
 
@@ -42,7 +82,7 @@ Browser (Next.js)
   └── Fabric.js — canvas scene graph + tools
 ```
 
-Identity stays in Clerk; **ephemeral collaborative state** is coordinated through Liveblocks. That separation keeps reviews straightforward: auth and billing-adjacent concerns do not get entangled with canvas CRDT-ish behavior.
+Identity stays in Clerk; **collaborative state and the board list** live in Liveblocks (each board is a room with `ownerId` and `title` metadata). That separation keeps reviews straightforward: auth and billing-adjacent concerns do not get entangled with canvas CRDT-ish behavior.
 
 ---
 
@@ -67,11 +107,11 @@ Identity stays in Clerk; **ephemeral collaborative state** is coordinated throug
 
 ## Provenance
 
-This repository is maintained at `github.com/svdesilva/miro-clone`. Older bootstrap docs pointed at a different clone URL during early import; **this remote is canonical**. The narrative and tradeoff notes here are maintained alongside the code in this repository.
+This repository is maintained at `github.com/svdesilva/tafel` (formerly `miro-clone`; GitHub redirects the old URL). **This remote is canonical**. The narrative and tradeoff notes here are maintained alongside the code in this repository.
 
 ```bash
-git clone https://github.com/svdesilva/miro-clone.git
-cd miro-clone
+git clone https://github.com/svdesilva/tafel.git
+cd tafel
 ```
 
 ---
@@ -80,14 +120,14 @@ cd miro-clone
 
 ### Prerequisites
 
-- Node.js **20 LTS** (18+ may work; **20** is the tested baseline)
+- Node.js **22** (see `.nvmrc`; CI and Netlify use 22, and `npm test` relies on Node 22's built-in TypeScript type stripping)
 - Clerk + Liveblocks accounts (free tiers are fine for local work)
 
 ### Setup
 
 ```bash
-npm install
-cp .env.example .env.local   # if present; otherwise follow dashboard docs
+npm ci
+cp .env.example .env.local
 ```
 
 Fill `CLERK_*` and Liveblocks keys from each vendor dashboard, then:
@@ -98,21 +138,31 @@ npm run dev
 
 Open `http://localhost:3000`.
 
+Checks (the same ones CI runs):
+
+```bash
+npm run lint && npm run typecheck && npm test
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk npm run build   # placeholder key is enough to build
+```
+
 ---
 
 ## Features (current)
 
+- Signed-out landing page and a public demo board (guest identity, no account)
 - Sign up / sign in (Clerk)
-- Board CRUD
+- Board CRUD (stored as Liveblocks rooms)
 - Real-time canvas editing + live cursors
 - Drawing tools (shapes, text, freehand) — see code for the exact tool matrix
 - Undo / redo
+- Participant avatars with server-assigned colours
 
 ---
 
 ## Docs in this repo
 
 - [`ROADMAP.md`](ROADMAP.md)
+- [`.github/BACKLOG.md`](.github/BACKLOG.md): ordered list of bigger upgrades
 - [`docs/metrics-and-outcomes.md`](docs/metrics-and-outcomes.md)
 - [`docs/release-checklist.md`](docs/release-checklist.md)
 
