@@ -12,7 +12,7 @@ export default function LiveCursors() {
         if (!cursor) return null;
 
         const name = other.info?.name ?? "Anonymous";
-        const color = other.presence?.color ?? "#888";
+        const color = other.info?.color ?? other.presence?.color ?? "#888";
 
         return (
           <div

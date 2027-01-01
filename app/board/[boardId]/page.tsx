@@ -12,5 +12,5 @@ export default async function BoardPage({ params }: BoardPageProps) {
 
   const { boardId } = await params;
 
-  return <Room boardId={boardId} />;
+  return <Room roomId={boardId} />;
 }

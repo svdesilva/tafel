@@ -1,8 +1,7 @@
 "use client";
 
-import { LiveblocksProvider } from "@liveblocks/react";
+import { ClientSideSuspense, LiveblocksProvider } from "@liveblocks/react";
 import { LiveMap } from "@liveblocks/client";
-import { Suspense } from "react";
 import { RoomProvider } from "@/liveblocks.config";
 import Canvas from "./Canvas";
 import Toolbar from "./Toolbar";
@@ -10,13 +9,16 @@ import Info from "./Info";
 import Participants from "./Participants";
 
 interface RoomProps {
-  boardId: string;
+  /** Liveblocks room ID: a board ID, or the demo room ID. */
+  roomId: string;
+  /** Demo mode: guest-friendly header, no board lookup. */
+  demo?: boolean;
 }
 
-function BoardRoom({ boardId }: { boardId: string }) {
+function BoardRoom({ roomId, demo }: RoomProps) {
   return (
     <RoomProvider
-      id={boardId}
+      id={roomId}
       initialPresence={{
         cursor: null,
         selectedObjectId: null,
@@ -28,7 +30,7 @@ function BoardRoom({ boardId }: { boardId: string }) {
       }}
     >
       <div className="relative w-full h-screen overflow-hidden bg-neutral-100">
-        <Info boardId={boardId} />
+        <Info boardId={roomId} demo={demo} />
         <Participants />
         <Toolbar />
         <Canvas />
@@ -37,18 +39,22 @@ function BoardRoom({ boardId }: { boardId: string }) {
   );
 }
 
-export default function Room({ boardId }: RoomProps) {
+export default function Room({ roomId, demo = false }: RoomProps) {
   return (
     <LiveblocksProvider authEndpoint="/api/liveblocks-auth">
-      <Suspense
+      {/* Liveblocks suspense hooks cannot run during SSR, so render the room client-side only. */}
+      <ClientSideSuspense
         fallback={
-          <div className="w-full h-screen flex items-center justify-center bg-neutral-100 text-neutral-400">
-            Connecting to board...
+          <div
+            role="status"
+            className="w-full h-screen flex items-center justify-center bg-neutral-100 text-neutral-500"
+          >
+            {demo ? "Joining the demo board..." : "Connecting to board..."}
           </div>
         }
       >
-        <BoardRoom boardId={boardId} />
-      </Suspense>
+        <BoardRoom roomId={roomId} demo={demo} />
+      </ClientSideSuspense>
     </LiveblocksProvider>
   );
 }
