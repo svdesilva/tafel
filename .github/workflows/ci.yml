@@ -19,17 +19,27 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      # `next build` collects data for API routes; `/api/liveblocks-auth` validates Liveblocks
-      # secrets at module load. Without those secrets (intentionally absent in public CI), the
-      # build fails. We therefore skip `npm run build` here and enforce ESLint + TypeScript instead.
       - name: Lint
         run: npm run lint
 
       - name: Typecheck
-        run: npx tsc -p tsconfig.json --noEmit
+        run: npm run typecheck
+
+      # Unit tests for the guest/board access rules (node --test, no extra deps).
+      - name: Test
+        run: npm test
+
+      # No secrets are needed to build: the Liveblocks client is created lazily at
+      # request time, and the Clerk publishable key is public. A syntactically valid
+      # placeholder key ("example.clerk.accounts.dev$", base64) is enough for the build.
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk
+          NEXT_TELEMETRY_DISABLED: "1"
