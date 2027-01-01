@@ -5,16 +5,13 @@
 [build]
   command = "npm run build"
   publish = ".next"
+  # Skip builds when nothing the app is built from has changed (docs-only commits).
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- app components lib store types public liveblocks.config.ts proxy.ts next.config.ts package.json package-lock.json postcss.config.mjs tsconfig.json components.json netlify.toml"
 
 [build.environment]
   NODE_VERSION = "22"
   NEXT_TELEMETRY_DISABLED = "1"
 
-# Skip builds when nothing the app is built from has changed (docs-only commits).
-# Exit code 0 = skip, 1 = build.
-[build.ignore]
-  # Netlify runs this from the base directory; CACHED_COMMIT_REF is the last deployed commit.
-  command = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- app components lib store types public liveblocks.config.ts proxy.ts next.config.ts package.json package-lock.json postcss.config.mjs tsconfig.json components.json netlify.toml"
 
 [[headers]]
   for = "/*"
