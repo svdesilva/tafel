@@ -15,8 +15,8 @@ export default function Participants() {
   const self = useSelf();
 
   const allUsers = [
-    ...(self ? [{ id: "self", info: self.info, color: self.presence?.color }] : []),
-    ...others.map((o) => ({ id: o.connectionId.toString(), info: o.info, color: o.presence?.color })),
+    ...(self ? [{ id: "self", info: self.info, color: self.info?.color ?? self.presence?.color }] : []),
+    ...others.map((o) => ({ id: o.connectionId.toString(), info: o.info, color: o.info?.color ?? o.presence?.color })),
   ];
 
   const shown = allUsers.slice(0, MAX_SHOWN);
