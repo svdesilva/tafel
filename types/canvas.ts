@@ -15,6 +15,9 @@ interface BaseObject {
   width: number;
   height: number;
   angle: number;
+  /** Set for arrows, pen paths and text, which are resized by scale. */
+  scaleX?: number;
+  scaleY?: number;
   createdBy: string;
   createdAt: number;
 }

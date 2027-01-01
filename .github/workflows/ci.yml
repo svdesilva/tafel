@@ -31,15 +31,14 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      # Unit tests for the guest/board access rules (node --test, no extra deps).
+      # Unit tests (node --test, no extra deps).
       - name: Test
         run: npm test
 
-      # No secrets are needed to build: the Liveblocks client is created lazily at
-      # request time, and the Clerk publishable key is public. A syntactically valid
-      # placeholder key ("example.clerk.accounts.dev$", base64) is enough for the build.
+      # Unit tests above cover the access rules, the local board store and the
+      # BroadcastChannel sync. The build needs no environment variables at all:
+      # without Clerk + Liveblocks keys the app runs in keyless mode.
       - name: Build
         run: npm run build
         env:
-          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk
           NEXT_TELEMETRY_DISABLED: "1"

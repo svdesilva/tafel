@@ -1,3 +1,4 @@
+import { isKeyless, keylessResponse } from "@/lib/mode";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 import { getLiveblocks } from "@/lib/liveblocks";
@@ -14,6 +15,7 @@ import {
 const GUEST_COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
 export async function POST(request: Request) {
+  if (isKeyless()) return keylessResponse();
   const body = await request.json().catch(() => null);
   const room: unknown = body?.room;
   const { userId } = await auth();

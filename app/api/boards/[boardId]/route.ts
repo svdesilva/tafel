@@ -1,3 +1,4 @@
+import { isKeyless, keylessResponse } from "@/lib/mode";
 import { auth } from "@clerk/nextjs/server";
 import { deleteBoard, getBoard } from "@/lib/boards";
 import { isValidRoomId, isDemoRoom } from "@/lib/access";
@@ -8,6 +9,7 @@ type Params = { params: Promise<{ boardId: string }> };
 // shared today), so any signed-in user may read its title. Only the owner may
 // delete it.
 export async function GET(_req: Request, { params }: Params) {
+  if (isKeyless()) return keylessResponse();
   const { userId } = await auth();
   if (!userId) return new Response("Unauthorized", { status: 401 });
 
@@ -28,6 +30,7 @@ export async function GET(_req: Request, { params }: Params) {
 }
 
 export async function DELETE(_req: Request, { params }: Params) {
+  if (isKeyless()) return keylessResponse();
   const { userId } = await auth();
   if (!userId) return new Response("Unauthorized", { status: 401 });
 
