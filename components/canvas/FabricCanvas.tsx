@@ -212,7 +212,7 @@ export default function FabricCanvas() {
     const canvas = new Canvas(canvasElRef.current, {
       width: window.innerWidth,
       height: window.innerHeight,
-      backgroundColor: "#f4f2ec",
+      backgroundColor: "#f3f1ee",
       selection: true,
       preserveObjectStacking: true,
     });
