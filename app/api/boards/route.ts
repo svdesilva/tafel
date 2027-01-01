@@ -1,8 +1,10 @@
+import { isKeyless, keylessResponse } from "@/lib/mode";
 import { auth } from "@clerk/nextjs/server";
 import { createBoard, listBoards } from "@/lib/boards";
 import { sanitizeTitle } from "@/lib/access";
 
 export async function GET() {
+  if (isKeyless()) return keylessResponse();
   const { userId } = await auth();
   if (!userId) return new Response("Unauthorized", { status: 401 });
 
@@ -10,6 +12,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (isKeyless()) return keylessResponse();
   const { userId } = await auth();
   if (!userId) return new Response("Unauthorized", { status: 401 });
 

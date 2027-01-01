@@ -1,37 +1,25 @@
-import type { Metadata } from "next";
-import localFont from "next/font/local";
+import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { themeBootScript } from "@/lib/theme";
+import { isKeyless } from "@/lib/mode";
 import "./globals.css";
 
-// Fonts are self-hosted from app/fonts (OFL), so builds never reach out to a font CDN.
-const geistSans = localFont({
-  src: "./fonts/geist-var.woff2",
-  variable: "--font-geist-sans",
-  weight: "100 900",
-  display: "swap",
-});
-
-const geistMono = localFont({
-  src: "./fonts/geist-mono-var.woff2",
-  variable: "--font-geist-mono",
-  weight: "100 900",
-  display: "swap",
-});
-
-const fraunces = localFont({
-  src: "./fonts/fraunces-var.woff2",
-  variable: "--font-fraunces",
-  weight: "300 900",
-  display: "swap",
-});
+// SdS monogram: serif S d S with a magenta italic d, on #161513.
+const FAVICON =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23161513'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='ui-serif,New York,Georgia,serif' font-size='27' font-weight='500' fill='%23f5f5f7' letter-spacing='-1'%3ES%3Ctspan font-style='italic' font-weight='400' fill='%23e2649d'%3Ed%3C/tspan%3ES%3C/text%3E%3C/svg%3E";
 
 export const metadata: Metadata = {
   title: "Tafel",
   description: "A real-time collaborative whiteboard",
-  icons: {
-    icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231c66c4'/%3E%3Crect x='8' y='8' width='11' height='11' rx='2' fill='%23fef08a'/%3E%3Crect x='14' y='14' width='10' height='10' rx='2' fill='%23ffffff' fill-opacity='.85'/%3E%3C/svg%3E",
-  },
+  icons: { icon: FAVICON },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0d0c0b" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f2ec" },
+  ],
 };
 
 export default function RootLayout({
@@ -39,16 +27,20 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return (
-    <ClerkProvider afterSignOutUrl="/">
-      {/* suppressHydrationWarning: the landing page sets data-lp-theme before hydration. */}
-      <html lang="en" suppressHydrationWarning>
-        <body className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} antialiased`}>
-          <TooltipProvider>
-            {children}
-          </TooltipProvider>
-        </body>
-      </html>
-    </ClerkProvider>
+  const page = (
+    // suppressHydrationWarning: the boot script sets data-theme before hydration.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+      </head>
+      <body className="antialiased">
+        <TooltipProvider>{children}</TooltipProvider>
+      </body>
+    </html>
   );
+
+  // Keyless deployments have no accounts: ClerkProvider throws without a publishable key.
+  if (isKeyless()) return page;
+
+  return <ClerkProvider afterSignOutUrl="/">{page}</ClerkProvider>;
 }

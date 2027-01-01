@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-const KEY = "tafel-theme";
+import { THEME_KEY } from "@/lib/theme";
 
 export default function ThemeToggle() {
   const [light, setLight] = useState(false);
@@ -10,14 +10,14 @@ export default function ThemeToggle() {
   useEffect(() => {
     // Sync with the value the inline script applied before first paint.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLight(document.documentElement.dataset.lpTheme === "light");
+    setLight(document.documentElement.dataset.theme === "light");
   }, []);
 
   const toggle = () => {
     const next = light ? "dark" : "light";
-    document.documentElement.dataset.lpTheme = next;
+    document.documentElement.dataset.theme = next;
     try {
-      localStorage.setItem(KEY, next);
+      localStorage.setItem(THEME_KEY, next);
     } catch {
       // Storage can be unavailable (private mode); the toggle still works for this visit.
     }
@@ -27,7 +27,7 @@ export default function ThemeToggle() {
   return (
     <button
       type="button"
-      className="lp-theme"
+      className="theme-toggle"
       onClick={toggle}
       aria-label={light ? "Switch to dark mode" : "Switch to light mode"}
       title="Light or dark"
@@ -47,6 +47,3 @@ export default function ThemeToggle() {
     </button>
   );
 }
-
-/** Inline script that applies the saved theme before first paint. */
-export const themeBootScript = `try{var t=localStorage.getItem("${KEY}");if(t==="light"||t==="dark")document.documentElement.dataset.lpTheme=t;}catch(e){}`;

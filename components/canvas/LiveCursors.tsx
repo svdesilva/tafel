@@ -1,22 +1,20 @@
 "use client";
 
-import { useOthers } from "@/liveblocks.config";
+import { useBoardSync } from "@/lib/sync/context";
 
 export default function LiveCursors() {
-  const others = useOthers();
+  const { others } = useBoardSync();
 
   return (
     <>
       {others.map((other) => {
-        const cursor = other.presence?.cursor;
+        const cursor = other.cursor;
         if (!cursor) return null;
-
-        const name = other.info?.name ?? "Anonymous";
-        const color = other.info?.color ?? other.presence?.color ?? "#888";
 
         return (
           <div
-            key={other.connectionId}
+            key={other.id}
+            data-testid="live-cursor"
             className="pointer-events-none absolute z-50"
             style={{
               left: cursor.x,
@@ -28,7 +26,7 @@ export default function LiveCursors() {
               width="24"
               height="24"
               viewBox="0 0 24 24"
-              fill={color}
+              fill={other.color}
               stroke="white"
               strokeWidth="1"
             >
@@ -36,9 +34,9 @@ export default function LiveCursors() {
             </svg>
             <div
               className="absolute left-4 top-4 text-xs font-medium text-white px-1.5 py-0.5 rounded whitespace-nowrap"
-              style={{ backgroundColor: color }}
+              style={{ backgroundColor: other.color }}
             >
-              {name}
+              {other.name}
             </div>
           </div>
         );

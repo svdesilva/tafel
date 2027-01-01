@@ -1,5 +1,7 @@
 # Netlify deploys the Next.js app with its built-in Next.js runtime (OpenNext adapter),
 # which is detected automatically: no plugin entry is needed.
+# No environment variables are required: without Clerk + Liveblocks keys the app
+# runs in keyless mode (boards in the browser). See README "Deploy on Netlify".
 [build]
   command = "npm run build"
   publish = ".next"
