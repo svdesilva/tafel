@@ -65,4 +65,6 @@ export const {
   useCanRedo,
   useUndo,
   useRedo,
+  useErrorListener,
+  useLostConnectionListener,
 } = roomContext.suspense;
