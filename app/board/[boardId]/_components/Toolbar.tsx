@@ -10,7 +10,9 @@ import {
   Type,
   Undo2,
   Redo2,
+  Download,
 } from "lucide-react";
+import { useEffect } from "react";
 import { useToolStore } from "@/store/useToolStore";
 import type { ToolType } from "@/types/canvas";
 import {
@@ -18,7 +20,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useUndo, useRedo, useCanUndo, useCanRedo } from "@/liveblocks.config";
+import { useBoardSync } from "@/lib/sync/context";
+import { EXPORT_PNG_EVENT } from "@/lib/events";
 import { cn } from "@/lib/utils";
 
 const TOOLS: { type: ToolType; icon: React.ReactNode; label: string }[] = [
@@ -65,24 +68,44 @@ export default function Toolbar() {
     setFillColor,
     setStrokeWidth,
   } = useToolStore();
-  const undo = useUndo();
-  const redo = useRedo();
-  const canUndo = useCanUndo();
-  const canRedo = useCanRedo();
+  const { undo, redo, canUndo, canRedo } = useBoardSync();
+
+  // Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z or Ctrl+Y redoes (not while typing in a field).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const el = document.activeElement;
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return;
+      const key = e.key.toLowerCase();
+      if (key === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+      else if (key === "y" || (key === "z" && e.shiftKey)) { e.preventDefault(); redo(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo]);
+
+  const exportPng = () =>
+    window.dispatchEvent(
+      new CustomEvent(EXPORT_PNG_EVENT, {
+        detail: { title: document.querySelector<HTMLElement>("[data-board-title]")?.dataset.boardTitle },
+      })
+    );
 
   return (
-    <div className="absolute left-4 top-20 z-10 flex flex-col gap-3 bg-white rounded-xl shadow-lg px-3 py-3 border">
-      <div className="flex flex-col gap-1">
+    <div className="absolute left-4 top-20 z-10 flex flex-col gap-3 glass sm px-3 py-3">
+      <div className="grid grid-cols-3 gap-1 justify-items-center">
         {TOOLS.map((tool) => (
           <Tooltip key={tool.type}>
             <TooltipTrigger asChild>
               <button
                 onClick={() => setActiveTool(tool.type)}
+                aria-label={tool.label}
+                aria-pressed={activeTool === tool.type}
                 className={cn(
                   "p-2 rounded-lg transition-colors",
                   activeTool === tool.type
-                    ? "bg-blue-100 text-blue-600"
-                    : "text-neutral-600 hover:bg-neutral-100"
+                    ? "bg-accent text-primary"
+                    : "text-muted-foreground hover:bg-muted"
                 )}
               >
                 {tool.icon}
@@ -93,10 +116,10 @@ export default function Toolbar() {
         ))}
       </div>
 
-      <div className="h-px w-full bg-neutral-200" />
+      <div className="h-px w-full bg-border" />
 
       <div className="flex flex-col gap-2">
-        <span className="text-[10px] uppercase tracking-wide text-neutral-500">Stroke</span>
+        <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Stroke</span>
         <div className="grid grid-cols-4 gap-1">
           {STROKE_COLORS.map((color) => (
             <button
@@ -104,7 +127,7 @@ export default function Toolbar() {
               onClick={() => setStrokeColor(color)}
               className={cn(
                 "h-5 w-5 rounded border",
-                strokeColor === color ? "ring-2 ring-blue-500 ring-offset-1" : "border-neutral-200"
+                strokeColor === color ? "ring-2 ring-primary ring-offset-1 ring-offset-transparent" : "border-border"
               )}
               style={{ backgroundColor: color }}
               aria-label={`Stroke ${color}`}
@@ -114,7 +137,7 @@ export default function Toolbar() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <span className="text-[10px] uppercase tracking-wide text-neutral-500">Fill</span>
+        <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Fill</span>
         <div className="grid grid-cols-4 gap-1">
           {FILL_COLORS.map((color) => (
             <button
@@ -122,7 +145,7 @@ export default function Toolbar() {
               onClick={() => setFillColor(color)}
               className={cn(
                 "h-5 w-5 rounded border",
-                fillColor === color ? "ring-2 ring-blue-500 ring-offset-1" : "border-neutral-200"
+                fillColor === color ? "ring-2 ring-primary ring-offset-1 ring-offset-transparent" : "border-border"
               )}
               style={{
                 backgroundColor: color === "transparent" ? "white" : color,
@@ -138,7 +161,7 @@ export default function Toolbar() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <span className="text-[10px] uppercase tracking-wide text-neutral-500">Stroke width</span>
+        <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Stroke width</span>
         <div className="flex items-center gap-1">
           {STROKE_WIDTHS.map((width) => (
             <button
@@ -147,8 +170,8 @@ export default function Toolbar() {
               className={cn(
                 "h-6 w-6 rounded border flex items-center justify-center",
                 strokeWidth === width
-                  ? "border-blue-500 text-blue-600"
-                  : "border-neutral-200 text-neutral-500"
+                  ? "border-primary text-primary"
+                  : "border-border text-muted-foreground"
               )}
               aria-label={`Stroke width ${width}`}
             >
@@ -161,7 +184,7 @@ export default function Toolbar() {
         </div>
       </div>
 
-      <div className="h-px w-full bg-neutral-200" />
+      <div className="h-px w-full bg-border" />
 
       <div className="flex items-center gap-1">
         <Tooltip>
@@ -169,7 +192,8 @@ export default function Toolbar() {
             <button
               onClick={undo}
               disabled={!canUndo}
-              className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              aria-label="Undo"
+              className="p-2 rounded-lg text-muted-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <Undo2 className="h-5 w-5" />
             </button>
@@ -182,12 +206,26 @@ export default function Toolbar() {
             <button
               onClick={redo}
               disabled={!canRedo}
-              className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              aria-label="Redo"
+              className="p-2 rounded-lg text-muted-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               <Redo2 className="h-5 w-5" />
             </button>
           </TooltipTrigger>
           <TooltipContent side="right">Redo (Ctrl+Y)</TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={exportPng}
+              aria-label="Export PNG"
+              className="p-2 rounded-lg text-muted-foreground hover:bg-muted transition-colors"
+            >
+              <Download className="h-5 w-5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">Export the board as a PNG</TooltipContent>
         </Tooltip>
       </div>
     </div>
