@@ -1,6 +1,6 @@
 "use client";
 
-import { useOthers, useSelf } from "@/liveblocks.config";
+import { useBoardSync } from "@/lib/sync/context";
 import {
   Avatar,
   AvatarFallback,
@@ -13,33 +13,29 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { getUserColor } from "@/lib/colors";
 import {
   participantInitial,
   summarizeParticipants,
   type Participant,
 } from "@/lib/participants";
-import { usePresenceIdentity } from "./usePresenceIdentity";
 
+/**
+ * Avatar stack for everyone in the room: the current user first, capped with
+ * a "+N" count. Names, colours and avatars come from the sync adapter (the
+ * auth endpoint's user info in hosted mode, the guest identity in keyless mode).
+ */
 export default function Participants() {
-  usePresenceIdentity();
-
-  const self = useSelf();
-  const others = useOthers();
+  const { self, others } = useBoardSync();
 
   const participants: Participant[] = [
-    {
-      key: "self",
-      name: self.info?.name ?? "You",
-      avatar: self.info?.avatar || undefined,
-      color: getUserColor(self.id),
-      isSelf: true,
-    },
+    ...(self
+      ? [{ key: "self", name: self.name, avatar: self.avatar || undefined, color: self.color, isSelf: true }]
+      : []),
     ...others.map((other) => ({
-      key: String(other.connectionId),
-      name: other.info?.name ?? "Anonymous",
-      avatar: other.info?.avatar || undefined,
-      color: other.presence?.color ?? getUserColor(other.id),
+      key: other.id,
+      name: other.name,
+      avatar: other.avatar || undefined,
+      color: other.color,
       isSelf: false,
     })),
   ];
@@ -47,12 +43,12 @@ export default function Participants() {
   const { shown, overflow } = summarizeParticipants(participants);
 
   return (
-    <div className="absolute top-4 right-4 z-10 flex items-center rounded-lg bg-white px-2 py-1.5 shadow">
+    <div className="absolute top-4 right-4 z-10 flex items-center glass sm px-2 py-1.5" data-testid="participants">
       <AvatarGroup>
         {shown.map((user) => (
           <Tooltip key={user.key}>
             <TooltipTrigger asChild>
-              <Avatar className="border-2" style={{ borderColor: user.color }}>
+              <Avatar className="border-2" style={{ borderColor: user.color }} data-testid="participant">
                 <AvatarImage src={user.avatar} alt="" />
                 <AvatarFallback
                   className="text-xs font-semibold text-white"
