@@ -57,3 +57,31 @@
     color-scheme: light;
   }
 }
+
+/* Site hue: aqua. Every SdS site shares sds.css; each one tints the paper, glass,
+   halo, accent and its field of light with a hue of its own, so the sites stand apart. */
+:root {
+  --paper: #090e24;
+  --paper-2: #111730;
+  --rule: #262f4b;
+  --accent: #7ddde4;
+  --accent-soft: rgba(125, 221, 228, 0.14);
+  --focus: rgba(125, 221, 228, 0.6);
+  --halo-1: rgba(125, 221, 228, 0.14);
+  --halo-2: rgba(125, 221, 228, 0.07);
+  --glass-bg: linear-gradient(180deg, rgba(184, 236, 240, 0.075), rgba(125, 221, 228, 0.03));
+  --glass-border: rgba(190, 238, 242, 0.12);
+  --field-base: 213,244,246;
+  --field-rose: 125,221,228;
+}
+:root[data-theme="light"], .sds-light {
+  --paper: #e9ebe8;
+  --paper-2: #f5f6f4;
+  --accent: #0b6c73;
+  --accent-soft: rgba(11, 108, 115, 0.1);
+  --focus: rgba(11, 108, 115, 0.5);
+  --halo-1: rgba(11, 108, 115, 0.1);
+  --halo-2: rgba(11, 108, 115, 0.05);
+  --field-base: 11,50,68;
+  --field-rose: 11,108,115;
+}
