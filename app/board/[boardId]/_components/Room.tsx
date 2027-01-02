@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { browserKV } from "@/lib/local/browser";
 import { SCRATCH_BOARD_ID, createBoard, getBoard, isValidBoardId } from "@/lib/local/store";
 import Canvas from "./Canvas";
+import ZoomControls from "./ZoomControls";
 import Toolbar from "./Toolbar";
 import Info from "./Info";
 import Participants from "./Participants";
@@ -45,6 +46,7 @@ function Board({ roomId, demo, keyless }: RoomProps) {
       <Participants />
       <Toolbar />
       <Canvas />
+      <ZoomControls />
     </div>
   );
 }
