@@ -1,6 +1,6 @@
 # Tafel: a real-time collaborative whiteboard
 
-**Try it in your browser:** [tafel.netlify.app](https://tafel-e5z6.netlify.app/) (suggested Netlify URL; no account, keys or sign-up needed).
+**Try it in your browser:** [trytafel.netlify.app](https://trytafel.netlify.app/) (no account, keys or sign-up needed).
 
 This repository is a **reference build** for collaboration product work end-to-end: crisp problem framing, explicit tradeoffs, and a codebase that is straightforward for engineers to extend.
 
@@ -57,7 +57,7 @@ Set the keys from `.env.example` and the app switches to accounts and cross-devi
 
 **No environment variables are needed.** `netlify.toml` configures everything; Netlify's Next.js runtime is detected automatically.
 
-1. In Netlify: **Add new project > Import an existing project**, pick this repository. Suggested site name: `tafel` (URL `https://tafel-e5z6.netlify.app/`, if the name is free).
+1. In Netlify: **Add new project > Import an existing project**, pick this repository. Site name: `trytafel` (URL `https://trytafel.netlify.app/`).
 2. Leave the build settings as detected (they come from `netlify.toml`: build command `npm run build`, publish directory `.next`, Node 22). Do not add any environment variables.
 3. Deploy. The site runs in keyless mode.
 
