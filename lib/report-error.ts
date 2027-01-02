@@ -120,7 +120,7 @@ export function createErrorReporter({
  */
 export interface LiveblocksErrorLike {
   message: string;
-  context: { type: string; code?: number; roomId?: string };
+  context: { type: string; code?: number | string; roomId?: string };
 }
 
 /**
