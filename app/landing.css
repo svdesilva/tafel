@@ -1,0 +1,85 @@
+/* Landing page, built on the SdS tokens and components in sds.css. */
+
+.lp { position: relative; min-height: 100vh; overflow-x: clip; }
+.lp-skip {
+  position: absolute; left: 16px; top: -60px; z-index: 60; padding: 8px 14px; border-radius: var(--r-pill);
+  background: var(--paper-2); border: 1px solid var(--rule); text-decoration: none;
+}
+.lp-skip:focus { top: 12px; }
+
+/* hero */
+.lp-hero { display: grid; gap: 56px; padding-top: 72px; padding-bottom: 96px; }
+@media (min-width: 1020px) {
+  .lp-hero { grid-template-columns: minmax(0, 1.15fr) minmax(380px, 1fr); align-items: center; gap: 64px; padding-top: 104px; }
+}
+.lp h1 { font-size: clamp(44px, 6.4vw, 84px); }
+.lp-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+.lp-cta .btn { min-height: 46px; padding: 0 22px; font-size: 16px; }
+.lp-fine { margin: 18px 0 0; font-size: 14px; line-height: 1.5; color: var(--faint); max-width: 58ch; }
+:root[data-theme="light"] .lp-fine { color: var(--muted); }
+
+/* board illustration: a light sheet under glass */
+.lp-board { overflow: hidden; }
+.lp-board-bar {
+  display: flex; align-items: center; gap: 7px; padding: 13px 16px;
+  border-bottom: 1px solid var(--glass-border); font-size: 13px; color: var(--muted);
+}
+.lp-dot { width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.lp-board-title { margin-left: 8px; font-weight: 500; color: var(--ink-2); }
+.lp-avatars { margin-left: auto; display: flex; }
+.lp-avatars span {
+  display: grid; place-items: center; width: 24px; height: 24px; margin-left: -6px; border-radius: 50%;
+  border: 2px solid var(--paper-2); color: #fff; font-size: 11px; font-weight: 700;
+}
+.lp-board-canvas {
+  position: relative; height: 350px;
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 10%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.lp-note {
+  position: absolute; width: 124px; min-height: 96px; padding: 12px; border-radius: 6px; color: #1d1d1f;
+  font-size: 13.5px; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.45);
+}
+.lp-note.n1 { left: 8%; top: 12%; background: #fef08a; transform: rotate(-2deg); }
+.lp-note.n2 { left: 40%; top: 8%; background: #bfdbfe; transform: rotate(1.5deg); }
+.lp-note.n3 { left: 14%; top: 56%; background: #bbf7d0; transform: rotate(1deg); }
+.lp-note.n4 { right: 8%; top: 46%; background: #fecaca; transform: rotate(-1.5deg); }
+.lp-arrow { position: absolute; left: 46%; top: 58%; width: 24%; height: 60px; color: var(--muted); }
+.lp-ring { position: absolute; right: 12%; top: 10%; width: 74px; height: 74px; border-radius: 50%; border: 2.5px solid var(--accent); }
+.lp-cursor { position: absolute; display: flex; align-items: flex-start; gap: 2px; animation: lp-drift 7s ease-in-out infinite; }
+.lp-cursor span { margin-top: 12px; padding: 2px 7px; border-radius: 5px; color: #fff; font-size: 11.5px; font-weight: 600; }
+.lp-cursor.c1 { left: 30%; top: 36%; }
+.lp-cursor.c2 { right: 20%; top: 74%; animation-delay: -3.5s; }
+.lp-cursor.c1 span { background: #c2185b; }
+.lp-cursor.c2 span { background: #00796b; }
+@keyframes lp-drift {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(18px, -10px); }
+}
+@media (max-width: 560px) {
+  .lp-board-canvas { height: 300px; }
+  .lp-note { width: 104px; min-height: 84px; font-size: 12.5px; }
+}
+
+/* sections */
+.lp-section { padding-top: 72px; padding-bottom: 24px; border-top: 1px solid var(--rule); }
+.lp-section + .lp-section { margin-top: 56px; }
+.lp-section h2 { margin-bottom: 32px; }
+.lp-sub { margin: -12px 0 32px; max-width: var(--measure); color: var(--muted); }
+.lp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+@media (min-width: 860px) { .lp-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.lp-card { padding: 28px; }
+.lp-card h3 { margin: 18px 0 8px; }
+.lp-card p { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.5; }
+.lp-n { font-family: var(--mono); font-size: 13px; color: var(--accent); }
+.lp-stack { display: grid; gap: 12px; margin: 0; }
+@media (min-width: 700px) { .lp-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1040px) { .lp-stack { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.lp-card.small { padding: 18px 20px; }
+.lp-stack dt { font-family: var(--mono); font-size: 13.5px; letter-spacing: 0; color: var(--ink); }
+.lp-stack dd { margin: 6px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-cursor { animation: none; }
+}

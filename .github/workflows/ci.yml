@@ -19,17 +19,26 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      # `next build` collects data for API routes; `/api/liveblocks-auth` validates Liveblocks
-      # secrets at module load. Without those secrets (intentionally absent in public CI), the
-      # build fails. We therefore skip `npm run build` here and enforce ESLint + TypeScript instead.
       - name: Lint
         run: npm run lint
 
       - name: Typecheck
-        run: npx tsc -p tsconfig.json --noEmit
+        run: npm run typecheck
+
+      # Unit tests (node --test, no extra deps).
+      - name: Test
+        run: npm test
+
+      # Unit tests above cover the access rules, the local board store and the
+      # BroadcastChannel sync. The build needs no environment variables at all:
+      # without Clerk + Liveblocks keys the app runs in keyless mode.
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"

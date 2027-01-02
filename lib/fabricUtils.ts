@@ -25,6 +25,9 @@ export function serializeFabricObject(obj: any, type: string): Partial<CanvasObj
     angle: obj.angle ?? 0,
   };
 
+  // Arrows, pen paths and text keep their geometry and are resized by scale.
+  const scale = { scaleX: obj.scaleX ?? 1, scaleY: obj.scaleY ?? 1 };
+
   switch (type) {
     case "rectangle":
       return {
@@ -64,6 +67,7 @@ export function serializeFabricObject(obj: any, type: string): Partial<CanvasObj
     case "arrow":
       return {
         ...base,
+        ...scale,
         stroke: String(obj.stroke ?? "#1e1e1e"),
         strokeWidth: obj.strokeWidth ?? 2,
         x1: obj._arrowData?.x1 ?? base.x,
@@ -74,6 +78,7 @@ export function serializeFabricObject(obj: any, type: string): Partial<CanvasObj
     case "path":
       return {
         ...base,
+        ...scale,
         path: obj.path ? JSON.stringify(obj.path) : "",
         stroke: String(obj.stroke ?? "#1e1e1e"),
         strokeWidth: obj.strokeWidth ?? 2,
@@ -82,6 +87,7 @@ export function serializeFabricObject(obj: any, type: string): Partial<CanvasObj
     case "text":
       return {
         ...base,
+        ...scale,
         text: obj.text ?? "",
         fontSize: obj.fontSize ?? 20,
         fontFamily: obj.fontFamily ?? "sans-serif",
@@ -123,6 +129,8 @@ export function getDeserializedFabricArgs(obj: CanvasObject): {
       return {
         type: "path",
         options: {
+          left: obj.x, top: obj.y,
+          scaleX: obj.scaleX ?? 1, scaleY: obj.scaleY ?? 1,
           stroke: obj.stroke, strokeWidth: obj.strokeWidth,
           fill: "transparent", angle: obj.angle,
           pathData: buildArrowPath(obj.x1, obj.y1, obj.x2, obj.y2),
@@ -134,6 +142,7 @@ export function getDeserializedFabricArgs(obj: CanvasObject): {
         type: "path",
         options: {
           left: obj.x, top: obj.y, angle: obj.angle,
+          scaleX: obj.scaleX ?? 1, scaleY: obj.scaleY ?? 1,
           stroke: obj.stroke, strokeWidth: obj.strokeWidth,
           fill: obj.fill, pathData: obj.path,
         },
@@ -143,6 +152,7 @@ export function getDeserializedFabricArgs(obj: CanvasObject): {
         type: "i-text",
         options: {
           left: obj.x, top: obj.y, angle: obj.angle,
+          scaleX: obj.scaleX ?? 1, scaleY: obj.scaleY ?? 1,
           text: obj.text, fontSize: obj.fontSize,
           fontFamily: obj.fontFamily, fill: obj.fill,
           fontWeight: obj.fontWeight,
