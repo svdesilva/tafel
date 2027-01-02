@@ -1,5 +1,9 @@
+import { isKeyless, keylessResponse } from "@/lib/mode";
 import { auth } from "@clerk/nextjs/server";
-import { liveblocks } from "@/lib/liveblocks";
+import { nanoid } from "nanoid";
+import { createBoard, deleteBoard, listBoards } from "@/lib/boards";
+import { sanitizeTitle } from "@/lib/access";
+import { getLiveblocks } from "@/lib/liveblocks";
 import {
   DEFAULT_TEMPLATE_ID,
   buildTemplateObjects,
@@ -7,76 +11,44 @@ import {
   toInitialStorage,
   type BoardTemplateId,
 } from "@/lib/templates";
-import { nanoid } from "nanoid";
-import fs from "fs/promises";
-import path from "path";
-
-const DB_PATH = path.join(process.cwd(), "data", "boards.json");
-
-interface Board {
-  id: string;
-  title: string;
-  ownerId: string;
-  createdAt: number;
-}
-
-async function readBoards(): Promise<Board[]> {
-  try {
-    const raw = await fs.readFile(DB_PATH, "utf-8");
-    return JSON.parse(raw);
-  } catch {
-    return [];
-  }
-}
-
-async function writeBoards(boards: Board[]): Promise<void> {
-  await fs.mkdir(path.dirname(DB_PATH), { recursive: true });
-  await fs.writeFile(DB_PATH, JSON.stringify(boards, null, 2));
-}
 
 export async function GET() {
+  if (isKeyless()) return keylessResponse();
   const { userId } = await auth();
   if (!userId) return new Response("Unauthorized", { status: 401 });
 
-  const boards = await readBoards();
-  const userBoards = boards.filter((b) => b.ownerId === userId);
-  return Response.json(userBoards);
+  return Response.json(await listBoards(userId));
 }
 
 export async function POST(request: Request) {
+  if (isKeyless()) return keylessResponse();
   const { userId } = await auth();
   if (!userId) return new Response("Unauthorized", { status: 401 });
 
-  const { title, template } = await request.json();
+  const body = await request.json().catch(() => ({}));
+  const template: unknown = body?.template;
   if (template !== undefined && !isBoardTemplateId(template)) {
     return new Response("Unknown template", { status: 400 });
   }
-  const templateId: BoardTemplateId = template ?? DEFAULT_TEMPLATE_ID;
+  const templateId: BoardTemplateId = isBoardTemplateId(template) ? template : DEFAULT_TEMPLATE_ID;
 
-  const newBoard: Board = {
-    id: nanoid(),
-    title: title ?? "Untitled Board",
-    ownerId: userId,
-    createdAt: Date.now(),
-  };
+  // The board is its Liveblocks room (see lib/boards.ts), so create it first.
+  const board = await createBoard(userId, sanitizeTitle(body?.title));
 
-  // Seed the room before the board record exists so a failed seed never
-  // leaves a half-created board behind. Blank boards are created lazily by
-  // RoomProvider's initialStorage, exactly as before.
+  // Blank boards get their storage lazily from RoomProvider's initialStorage,
+  // exactly as before. Templates seed the room now so the first person to open
+  // the board already sees the columns; if seeding fails, remove the room again
+  // so a half-created board never shows up on the dashboard.
   const objects = buildTemplateObjects(templateId, { createId: nanoid, createdBy: userId });
   if (objects.length > 0) {
     try {
-      await liveblocks.createRoom(newBoard.id, { defaultAccesses: [] });
-      await liveblocks.initializeStorageDocument(newBoard.id, toInitialStorage(objects));
+      await getLiveblocks().initializeStorageDocument(board.id, toInitialStorage(objects));
     } catch (error) {
       console.error("[boards] failed to seed template", templateId, error);
+      await deleteBoard(board.id).catch(() => undefined);
       return new Response("Could not initialise the board from the template", { status: 502 });
     }
   }
 
-  const boards = await readBoards();
-  boards.push(newBoard);
-  await writeBoards(boards);
-
-  return Response.json(newBoard, { status: 201 });
+  return Response.json(board, { status: 201 });
 }

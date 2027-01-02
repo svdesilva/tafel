@@ -16,6 +16,7 @@ Use this before tagging a release or promoting a build to a shared demo environm
 
 - [ ] `npm run lint` passes (when configured).
 - [ ] Smoke test: sign in, create board, join from two browsers, concurrent edits, refresh/reconnect.
+- [ ] Demo smoke test: signed out, open `/demo` in two browsers; confirm a guest cannot open a real board URL (expect the auth endpoint to return 401).
 
 ## Operational
 

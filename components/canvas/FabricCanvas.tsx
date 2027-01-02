@@ -13,23 +13,18 @@ import {
   PencilBrush,
   Point,
 } from "fabric";
-import { LiveObject } from "@liveblocks/client";
 import { nanoid } from "nanoid";
 import { throttle } from "lodash";
 import { useToolStore } from "@/store/useToolStore";
-import {
-  useStorage,
-  useMutation,
-  useUpdateMyPresence,
-} from "@/liveblocks.config";
+import { useBoardSync, type SyncObject } from "@/lib/sync/context";
 import {
   serializeFabricObject,
   buildArrowPath,
   getDeserializedFabricArgs,
 } from "@/lib/fabricUtils";
 import { STICKY_NOTE_COLORS } from "@/lib/colors";
+import { EXPORT_PNG_EVENT } from "@/lib/events";
 import type { CanvasObject } from "@/types/canvas";
-import type { CanvasObjectLson } from "@/liveblocks.config";
 import LiveCursors from "./LiveCursors";
 import StickyNoteEditor from "./StickyNoteEditor";
 import type { EditingStickyState } from "./StickyNoteEditor";
@@ -82,37 +77,20 @@ export default function FabricCanvas() {
   const editingStickyRef = useRef(editingSticky);
   useEffect(() => { editingStickyRef.current = editingSticky; }, [editingSticky]);
 
-  const updatePresence = useUpdateMyPresence();
-  const objects = useStorage((root) => root.objects);
+  const sync = useBoardSync();
+  const { objects, addObject, updateObject } = sync;
+  // The canvas is wired up once, so its handlers read the adapter through a ref.
+  const syncRef = useRef(sync);
+  useEffect(() => { syncRef.current = sync; }, [sync]);
 
   useEffect(() => { activeToolRef.current = activeTool; }, [activeTool]);
   useEffect(() => { strokeColorRef.current = strokeColor; }, [strokeColor]);
   useEffect(() => { fillColorRef.current = fillColor; }, [fillColor]);
   useEffect(() => { strokeWidthRef.current = strokeWidth; }, [strokeWidth]);
 
-  const addObject = useMutation(({ storage }, obj: CanvasObjectLson) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (storage.get("objects") as any).set(obj.id, new LiveObject(obj));
-  }, []);
-
-  const updateObject = useMutation(
-    ({ storage }, id: string, updates: Partial<CanvasObjectLson>) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const map = storage.get("objects") as any;
-      const liveObj = map.get(id);
-      if (liveObj) liveObj.update(updates);
-    },
-    []
-  );
-
-  const removeObject = useMutation(({ storage }, id: string) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (storage.get("objects") as any).delete(id);
-  }, []);
-
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const throttledUpdate = useCallback(
-    throttle((id: string, updates: Partial<CanvasObjectLson>) => {
+    throttle((id: string, updates: Partial<SyncObject>) => {
       updateObject(id, updates);
     }, 50),
     [updateObject]
@@ -127,7 +105,7 @@ export default function FabricCanvas() {
       fabricRef.current?.setActiveObject(obj);
 
       const serialized = serializeFabricObject(obj, type);
-      const full: CanvasObjectLson = {
+      const full: SyncObject = {
         id,
         type,
         x: obj.left ?? 0,
@@ -234,7 +212,7 @@ export default function FabricCanvas() {
     const canvas = new Canvas(canvasElRef.current, {
       width: window.innerWidth,
       height: window.innerHeight,
-      backgroundColor: "#f5f5f5",
+      backgroundColor: "#f3f1ee",
       selection: true,
       preserveObjectStacking: true,
     });
@@ -263,7 +241,7 @@ export default function FabricCanvas() {
         const active = canvas.getActiveObjects();
         active.forEach((obj) => {
           const o = obj as unknown as FabricWithData;
-          if (o.data?.id) removeObject(o.data.id);
+          if (o.data?.id) syncRef.current.removeObject(o.data.id);
           canvas.remove(obj);
         });
         canvas.discardActiveObject();
@@ -458,7 +436,7 @@ export default function FabricCanvas() {
         canvas.renderAll();
       }
 
-      updatePresence({ cursor: { x: pointer.x, y: pointer.y } });
+      syncRef.current.setCursor({ x: pointer.x, y: pointer.y });
     });
 
     canvas.on("mouse:up", (e) => {
@@ -511,7 +489,7 @@ export default function FabricCanvas() {
       we.stopPropagation();
     });
 
-    canvas.on("mouse:out", () => updatePresence({ cursor: null }));
+    canvas.on("mouse:out", () => syncRef.current.setCursor(null));
 
     // Double-click to edit sticky note text via HTML overlay
     canvas.on("mouse:dblclick", (e) => {
@@ -568,7 +546,7 @@ export default function FabricCanvas() {
         if (!obj.data?.id) return;
         throttledUpdate(
           obj.data.id,
-          serializeFabricObject(obj, obj.data.type) as Partial<CanvasObjectLson>
+          serializeFabricObject(obj, obj.data.type) as Partial<SyncObject>
         );
       }, 50)
     );
@@ -618,7 +596,37 @@ export default function FabricCanvas() {
     };
     window.addEventListener("resize", handleResize);
 
+    // Export the whole board (not just the viewport) as a PNG.
+    const handleExport = (event: Event) => {
+      const items = canvas.getObjects();
+      if (items.length === 0) return;
+      const zoom = canvas.getZoom();
+      const vpt = canvas.viewportTransform;
+      const bounds = items.map((o) => o.getBoundingRect());
+      const pad = 40;
+      const minX = Math.min(...bounds.map((b) => b.left)) - pad;
+      const minY = Math.min(...bounds.map((b) => b.top)) - pad;
+      const maxX = Math.max(...bounds.map((b) => b.left + b.width)) + pad;
+      const maxY = Math.max(...bounds.map((b) => b.top + b.height)) + pad;
+      canvas.discardActiveObject();
+      const url = canvas.toDataURL({
+        format: "png",
+        multiplier: Math.min(2 / zoom, 4),
+        left: minX * zoom + (vpt?.[4] ?? 0),
+        top: minY * zoom + (vpt?.[5] ?? 0),
+        width: (maxX - minX) * zoom,
+        height: (maxY - minY) * zoom,
+      });
+      const title = String((event as CustomEvent<{ title?: string }>).detail?.title ?? "board");
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${title.replace(/[^\w\- ]+/g, "").trim() || "board"}.png`;
+      link.click();
+    };
+    window.addEventListener(EXPORT_PNG_EVENT, handleExport);
+
     return () => {
+      window.removeEventListener(EXPORT_PNG_EVENT, handleExport);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("resize", handleResize);
@@ -663,7 +671,31 @@ export default function FabricCanvas() {
         const existing = currentIds.get(id);
 
         if (existing) {
+          // Never fight the object the user is dragging or resizing right now.
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          if ((canvas as any)._currentTransform?.target === existing) {
+            currentIds.delete(id);
+            return;
+          }
           existing.set({ left: plain.x, top: plain.y, angle: plain.angle });
+          // Size and style, so undo/redo and edits from other tabs are fully reflected.
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const editing = (existing as any).isEditing === true;
+          if (plain.type === "rectangle") {
+            existing.set({
+              width: plain.width, height: plain.height, scaleX: 1, scaleY: 1,
+              fill: plain.fill, stroke: plain.stroke, strokeWidth: plain.strokeWidth,
+            });
+          } else if (plain.type === "circle") {
+            existing.set({
+              radius: plain.radius, scaleX: 1, scaleY: 1,
+              fill: plain.fill, stroke: plain.stroke, strokeWidth: plain.strokeWidth,
+            });
+          } else if (plain.type === "arrow" || plain.type === "path") {
+            existing.set({ scaleX: plain.scaleX ?? 1, scaleY: plain.scaleY ?? 1 });
+          } else if (plain.type === "text" && !editing) {
+            existing.set({ text: String(plain.text ?? ""), scaleX: plain.scaleX ?? 1, scaleY: plain.scaleY ?? 1 });
+          }
 
           // Update sticky note text from remote changes
           if (plain.type === "sticky-note" && editingStickyRef.current?.objectId !== id) {
@@ -690,7 +722,13 @@ export default function FabricCanvas() {
             newObj = new Circle(args.options as Record<string, unknown>);
           } else if (args.type === "path" || args.type === "arrow") {
             const { pathData, arrowData, ...rest } = args.options;
-            newObj = new Path(String(pathData), rest as Record<string, unknown>);
+            // Pen paths are stored as Fabric's command array (JSON); arrows as an SVG path string.
+            let data: unknown = pathData;
+            if (typeof pathData === "string" && pathData.trimStart().startsWith("[")) {
+              try { data = JSON.parse(pathData); } catch { data = pathData; }
+            }
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            newObj = new Path(data as any, rest as Record<string, unknown>);
             if (arrowData) newObj._arrowData = arrowData;
           } else if (args.type === "i-text") {
             const { text, ...rest } = args.options;
