@@ -12,7 +12,6 @@ import {
   Redo2,
   Download,
 } from "lucide-react";
-import { useEffect } from "react";
 import { useToolStore } from "@/store/useToolStore";
 import type { ToolType } from "@/types/canvas";
 import {
@@ -69,20 +68,6 @@ export default function Toolbar() {
     setStrokeWidth,
   } = useToolStore();
   const { undo, redo, canUndo, canRedo } = useBoardSync();
-
-  // Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z or Ctrl+Y redoes (not while typing in a field).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-      const el = document.activeElement;
-      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return;
-      const key = e.key.toLowerCase();
-      if (key === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
-      else if (key === "y" || (key === "z" && e.shiftKey)) { e.preventDefault(); redo(); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [undo, redo]);
 
   const exportPng = () =>
     window.dispatchEvent(
