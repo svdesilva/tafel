@@ -16,7 +16,7 @@ Rules are pure functions in [`lib/permissions.ts`](../lib/permissions.ts) (`reso
 
 1. **Liveblocks auth endpoint** (`app/api/liveblocks-auth/route.ts`) looks up the board for the requested room and grants `FULL_ACCESS` to the owner, `READ_ACCESS` to everyone else, or refuses the session. Liveblocks then rejects storage writes from read-only sessions server-side regardless of what the client does. `READ_ACCESS` still includes `room:presence:write`, which is why viewers' cursors show up for everyone.
 2. **REST routes** use the same helpers: `GET /api/boards/:id` returns metadata (plus the caller's `role`) to owners and viewers; `DELETE` is owner-only; the dashboard list stays owner-only.
-3. **UI** reads `useSelf((me) => me.canWrite)` — the access the server actually granted — rather than re-deriving ownership on the client. Viewers get a "View only" pill instead of the toolbar, and the canvas disables selection, dragging and drawing while leaving pan and zoom available.
+3. **UI** reads `canWrite` from the board sync adapter (`useBoardSync()`), which in hosted mode is Liveblocks' `self.canWrite` — the access the server actually granted — rather than re-deriving ownership on the client. Keyless boards live in the visitor's browser, so there it is always true. Viewers get a "View only" pill instead of the toolbar, and the canvas disables selection, dragging and drawing while leaving pan and zoom available.
 
 ## Out of scope (for now)
 

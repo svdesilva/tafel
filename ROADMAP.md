@@ -4,8 +4,8 @@ This is a working list, not a promise schedule. Items are ordered by **risk redu
 
 ## Near term
 
-1. **Hosted demo** — preview + production environments; stable URL in the repo About section.
-2. **CI on every PR** — lint + typecheck first; add tests as the suite becomes real (no red CI sitting on `main`).
+1. **Hosted demo** — Netlify config, signed-out landing page and guest demo board are in place (see README, "Deploy on Netlify"); remaining: production Clerk domain and the URL in the repo About section.
+2. **CI on every PR** — lint, typecheck, unit tests for access rules and a secret-free build run on every PR; grow the suite as features land.
 3. **Observability baseline** — structured client error reporting for auth + room join failures; enough signal to debug real sessions.
 
 ## Medium term

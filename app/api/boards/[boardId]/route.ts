@@ -1,18 +1,25 @@
+import { isKeyless, keylessResponse } from "@/lib/mode";
 import { auth } from "@clerk/nextjs/server";
-import { readBoards, writeBoards } from "@/lib/boards";
+import { deleteBoard, getBoard } from "@/lib/boards";
+import { isValidRoomId, isDemoRoom } from "@/lib/access";
 import { canEditBoard, canViewBoard, resolveBoardRole } from "@/lib/permissions";
 
-export async function GET(
-  _req: Request,
-  { params }: { params: Promise<{ boardId: string }> }
-) {
+type Params = { params: Promise<{ boardId: string }> };
+
+// Any signed-in user with the link can open a board (that is how boards are
+// shared today), so any signed-in user may read its title. Only the owner may
+// delete it. The rules live in lib/permissions.ts.
+export async function GET(_req: Request, { params }: Params) {
+  if (isKeyless()) return keylessResponse();
   const { userId } = await auth();
   if (!userId) return new Response("Unauthorized", { status: 401 });
 
   const { boardId } = await params;
-  const boards = await readBoards();
-  const board = boards.find((b) => b.id === boardId);
+  if (!isValidRoomId(boardId) || isDemoRoom(boardId)) {
+    return new Response("Not found", { status: 404 });
+  }
 
+  const board = await getBoard(boardId);
   if (!board) return new Response("Not found", { status: 404 });
 
   // Viewers need the metadata (title) to render the board chrome; the
@@ -20,27 +27,29 @@ export async function GET(
   const role = resolveBoardRole(board, userId);
   if (!canViewBoard(role)) return new Response("Forbidden", { status: 403 });
 
-  return Response.json({ ...board, role });
+  return Response.json({
+    id: board.id,
+    title: board.title,
+    createdAt: board.createdAt,
+    isOwner: role === "owner",
+    role,
+  });
 }
 
-export async function DELETE(
-  _req: Request,
-  { params }: { params: Promise<{ boardId: string }> }
-) {
+export async function DELETE(_req: Request, { params }: Params) {
+  if (isKeyless()) return keylessResponse();
   const { userId } = await auth();
   if (!userId) return new Response("Unauthorized", { status: 401 });
 
   const { boardId } = await params;
-  const boards = await readBoards();
-  const board = boards.find((b) => b.id === boardId);
+  if (!isValidRoomId(boardId)) return new Response("Not found", { status: 404 });
 
+  const board = await getBoard(boardId);
   if (!board) return new Response("Not found", { status: 404 });
   if (!canEditBoard(resolveBoardRole(board, userId))) {
     return new Response("Forbidden", { status: 403 });
   }
 
-  const updated = boards.filter((b) => b.id !== boardId);
-  await writeBoards(updated);
-
+  await deleteBoard(boardId);
   return new Response(null, { status: 204 });
 }

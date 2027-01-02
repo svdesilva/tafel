@@ -1,32 +1,23 @@
+import { isKeyless, keylessResponse } from "@/lib/mode";
 import { auth } from "@clerk/nextjs/server";
-import { nanoid } from "nanoid";
-import { readBoards, writeBoards, type Board } from "@/lib/boards";
+import { createBoard, listBoards } from "@/lib/boards";
+import { sanitizeTitle } from "@/lib/access";
 
 export async function GET() {
+  if (isKeyless()) return keylessResponse();
   const { userId } = await auth();
   if (!userId) return new Response("Unauthorized", { status: 401 });
 
-  const boards = await readBoards();
-  const userBoards = boards.filter((b) => b.ownerId === userId);
-  return Response.json(userBoards);
+  return Response.json(await listBoards(userId));
 }
 
 export async function POST(request: Request) {
+  if (isKeyless()) return keylessResponse();
   const { userId } = await auth();
   if (!userId) return new Response("Unauthorized", { status: 401 });
 
-  const { title } = await request.json();
-  const boards = await readBoards();
+  const body = await request.json().catch(() => ({}));
+  const board = await createBoard(userId, sanitizeTitle(body?.title));
 
-  const newBoard: Board = {
-    id: nanoid(),
-    title: title ?? "Untitled Board",
-    ownerId: userId,
-    createdAt: Date.now(),
-  };
-
-  boards.push(newBoard);
-  await writeBoards(boards);
-
-  return Response.json(newBoard, { status: 201 });
+  return Response.json(board, { status: 201 });
 }
