@@ -5,8 +5,10 @@
 [build]
   command = "npm run build"
   publish = ".next"
-  # Skip builds when nothing the app is built from has changed (docs-only commits).
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- app components lib store types public liveblocks.config.ts proxy.ts next.config.ts package.json package-lock.json postcss.config.mjs tsconfig.json components.json netlify.toml"
+  # Skip builds when nothing the app is built from has changed (docs-only commits),
+  # but never on a site's first build or after a rename, when there is no earlier
+  # deploy to compare with (CACHED_COMMIT_REF is empty or equals COMMIT_REF).
+  ignore = "[ -n \"$CACHED_COMMIT_REF\" ] && [ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- app components lib store types public liveblocks.config.ts proxy.ts next.config.ts package.json package-lock.json postcss.config.mjs tsconfig.json components.json netlify.toml"
 
 [build.environment]
   NODE_VERSION = "22"
