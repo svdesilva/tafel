@@ -168,6 +168,7 @@ npm run build   # needs no environment variables
 
 - Keyless by default: guest identity, boards in the browser (create, rename, delete), live sync and cursors between tabs and windows
 - Optional hosted mode: sign up / sign in (Clerk), boards as Liveblocks rooms, cross-device realtime, public demo room
+- Starter templates for new boards (blank, kanban, retrospective)
 - Drawing tools: sticky notes, rectangles, circles, arrows, freehand pen, text
 - Undo / redo, PNG export of the whole board
 - Participant avatars and live cursors
