@@ -58,44 +58,49 @@
   }
 }
 
-/* Site hue: aqua. Every SdS site shares sds.css; each one floods its background
-   gradient, paper, glass, accent and field of light with a hue of its own (plus a
-   neighbouring hue for depth), so the sites stand apart at a glance. */
+/* Site hue: velvet red. Every SdS site shares sds.css; each one floods its background
+   gradient, paper, glass, accent and field of light with a bold hue of its own (plus a
+   neighbouring hue for depth), so the sites stand apart at a glance. Accent and grey text
+   are derived from the hue and keep 4.5:1 contrast where text sits; body ink keeps
+   5.2:1 even at the brightest corner. */
 :root {
-  --paper: #101b30;
-  --paper-2: #19253d;
-  --rule: #2d3f59;
-  --muted: #ced6e0;
-  --accent: #94e3e9;
-  --accent-soft: rgba(148, 227, 233, 0.16);
-  --focus: rgba(148, 227, 233, 0.6);
-  --halo-1: rgba(125, 221, 228, 0.36);
-  --halo-2: rgba(125, 228, 184, 0.24);
-  --halo-3: rgba(125, 221, 228, 0.16);
-  --glass-bg: linear-gradient(180deg, rgba(177, 235, 239, 0.09), rgba(125, 221, 228, 0.04));
-  --glass-border: rgba(184, 236, 240, 0.16);
-  --field-base: 200,241,244;
-  --field-rose: 125,221,228;
+  --paper: #350b24;
+  --paper-2: #45122e;
+  --rule: #602040;
+  --muted: #bda4b9;
+  --faint: #ac98ab;
+  --accent: #ff889b;
+  --accent-soft: rgba(255, 42, 77, 0.2);
+  --focus: rgba(255, 136, 155, 0.7);
+  --halo-1: rgba(255, 42, 77, 0.62);
+  --halo-2: rgba(255, 42, 176, 0.42);
+  --halo-3: rgba(255, 42, 77, 0.32);
+  --glass-bg: linear-gradient(180deg, rgba(255, 127, 148, 0.11), rgba(255, 42, 77, 0.05));
+  --glass-border: rgba(255, 138, 157, 0.2);
+  --field-base: 255,148,166;
+  --field-rose: 255,42,77;
 }
 :root[data-theme="light"], .sds-light {
-  --paper: #dce4e2;
-  --paper-2: #eff3f0;
-  --muted: #474f53;
-  --accent: #09565c;
-  --accent-soft: rgba(9, 86, 92, 0.12);
-  --focus: rgba(9, 86, 92, 0.5);
-  --halo-1: rgba(11, 108, 115, 0.24);
-  --halo-2: rgba(11, 115, 70, 0.16);
-  --halo-3: rgba(11, 108, 115, 0.1);
-  --field-base: 11,60,76;
-  --field-rose: 11,108,115;
+  --paper: #f6bdc4;
+  --paper-2: #fbe1e3;
+  --muted: #523e44;
+  --faint: #5b484e;
+  --accent: #7f1526;
+  --accent-soft: rgba(255, 42, 77, 0.16);
+  --focus: rgba(127, 21, 38, 0.6);
+  --halo-1: rgba(255, 42, 77, 0.5);
+  --halo-2: rgba(255, 42, 176, 0.34);
+  --halo-3: rgba(255, 42, 77, 0.24);
+  --glass-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.52));
+  --field-base: 145,28,59;
+  --field-rose: 255,42,77;
 }
 /* The light behind the glass fills the whole viewport, not just the top. */
 body::before {
   inset: 0;
   height: auto;
   background:
-    radial-gradient(75% 60% at 88% -5%, var(--halo-1), transparent 72%),
-    radial-gradient(60% 55% at -5% 35%, var(--halo-2), transparent 70%),
-    radial-gradient(80% 60% at 60% 110%, var(--halo-3), transparent 72%);
+    radial-gradient(80% 65% at 88% -5%, var(--halo-1), transparent 72%),
+    radial-gradient(65% 60% at -5% 40%, var(--halo-2), transparent 70%),
+    radial-gradient(90% 65% at 60% 110%, var(--halo-3), transparent 72%);
 }
