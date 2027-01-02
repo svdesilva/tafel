@@ -171,6 +171,7 @@ npm run build   # needs no environment variables
 - Drawing tools: sticky notes, rectangles, circles, arrows, freehand pen, text
 - Undo / redo, PNG export of the whole board
 - Participant avatars and live cursors
+- Keyboard shortcuts for tools and editing (press `?` on a board for the full list)
 
 ---
 
