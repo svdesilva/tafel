@@ -58,30 +58,44 @@
   }
 }
 
-/* Site hue: aqua. Every SdS site shares sds.css; each one tints the paper, glass,
-   halo, accent and its field of light with a hue of its own, so the sites stand apart. */
+/* Site hue: aqua. Every SdS site shares sds.css; each one floods its background
+   gradient, paper, glass, accent and field of light with a hue of its own (plus a
+   neighbouring hue for depth), so the sites stand apart at a glance. */
 :root {
-  --paper: #090e24;
-  --paper-2: #111730;
-  --rule: #262f4b;
-  --accent: #7ddde4;
-  --accent-soft: rgba(125, 221, 228, 0.14);
-  --focus: rgba(125, 221, 228, 0.6);
-  --halo-1: rgba(125, 221, 228, 0.14);
-  --halo-2: rgba(125, 221, 228, 0.07);
-  --glass-bg: linear-gradient(180deg, rgba(184, 236, 240, 0.075), rgba(125, 221, 228, 0.03));
-  --glass-border: rgba(190, 238, 242, 0.12);
-  --field-base: 213,244,246;
+  --paper: #101b30;
+  --paper-2: #19253d;
+  --rule: #2d3f59;
+  --muted: #ced6e0;
+  --accent: #94e3e9;
+  --accent-soft: rgba(148, 227, 233, 0.16);
+  --focus: rgba(148, 227, 233, 0.6);
+  --halo-1: rgba(125, 221, 228, 0.36);
+  --halo-2: rgba(125, 228, 184, 0.24);
+  --halo-3: rgba(125, 221, 228, 0.16);
+  --glass-bg: linear-gradient(180deg, rgba(177, 235, 239, 0.09), rgba(125, 221, 228, 0.04));
+  --glass-border: rgba(184, 236, 240, 0.16);
+  --field-base: 200,241,244;
   --field-rose: 125,221,228;
 }
 :root[data-theme="light"], .sds-light {
-  --paper: #e9ebe8;
-  --paper-2: #f5f6f4;
-  --accent: #0b6c73;
-  --accent-soft: rgba(11, 108, 115, 0.1);
-  --focus: rgba(11, 108, 115, 0.5);
-  --halo-1: rgba(11, 108, 115, 0.1);
-  --halo-2: rgba(11, 108, 115, 0.05);
-  --field-base: 11,50,68;
+  --paper: #dce4e2;
+  --paper-2: #eff3f0;
+  --muted: #474f53;
+  --accent: #09565c;
+  --accent-soft: rgba(9, 86, 92, 0.12);
+  --focus: rgba(9, 86, 92, 0.5);
+  --halo-1: rgba(11, 108, 115, 0.24);
+  --halo-2: rgba(11, 115, 70, 0.16);
+  --halo-3: rgba(11, 108, 115, 0.1);
+  --field-base: 11,60,76;
   --field-rose: 11,108,115;
+}
+/* The light behind the glass fills the whole viewport, not just the top. */
+body::before {
+  inset: 0;
+  height: auto;
+  background:
+    radial-gradient(75% 60% at 88% -5%, var(--halo-1), transparent 72%),
+    radial-gradient(60% 55% at -5% 35%, var(--halo-2), transparent 70%),
+    radial-gradient(80% 60% at 60% 110%, var(--halo-3), transparent 72%);
 }
