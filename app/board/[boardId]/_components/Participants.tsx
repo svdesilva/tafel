@@ -1,48 +1,72 @@
 "use client";
 
 import { useBoardSync } from "@/lib/sync/context";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarGroup,
+  AvatarGroupCount,
+  AvatarImage,
+} from "@/components/ui/avatar";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  participantInitial,
+  summarizeParticipants,
+  type Participant,
+} from "@/lib/participants";
 
-const MAX_SHOWN = 4;
-
+/**
+ * Avatar stack for everyone in the room: the current user first, capped with
+ * a "+N" count. Names, colours and avatars come from the sync adapter (the
+ * auth endpoint's user info in hosted mode, the guest identity in keyless mode).
+ */
 export default function Participants() {
   const { self, others } = useBoardSync();
 
-  const allUsers = [
-    ...(self ? [{ id: "self", name: self.name, color: self.color, avatar: self.avatar }] : []),
-    ...others.map((o) => ({ id: o.id, name: o.name, color: o.color, avatar: o.avatar })),
+  const participants: Participant[] = [
+    ...(self
+      ? [{ key: "self", name: self.name, avatar: self.avatar || undefined, color: self.color, isSelf: true }]
+      : []),
+    ...others.map((other) => ({
+      key: other.id,
+      name: other.name,
+      avatar: other.avatar || undefined,
+      color: other.color,
+      isSelf: false,
+    })),
   ];
 
-  const shown = allUsers.slice(0, MAX_SHOWN);
-  const overflow = allUsers.length - MAX_SHOWN;
+  const { shown, overflow } = summarizeParticipants(participants);
 
   return (
-    <div className="absolute top-4 right-4 z-10 flex items-center gap-1" data-testid="participants">
-      {shown.map((user) => (
-        <Tooltip key={user.id}>
-          <TooltipTrigger>
-            <Avatar className="h-8 w-8 border-2" style={{ borderColor: user.color }} data-testid="participant">
-              <AvatarImage src={user.avatar} />
-              <AvatarFallback style={{ backgroundColor: user.color }} className="text-white text-xs font-bold">
-                {(user.name || "?")[0].toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-          </TooltipTrigger>
-          <TooltipContent>
-            {user.id === "self" ? `${user.name} (You)` : user.name}
-          </TooltipContent>
-        </Tooltip>
-      ))}
-      {overflow > 0 && (
-        <div className="h-8 w-8 rounded-full bg-muted border-2 border-white flex items-center justify-center text-xs font-bold text-muted-foreground">
-          +{overflow}
-        </div>
-      )}
+    <div className="absolute top-4 right-4 z-10 flex items-center glass sm px-2 py-1.5" data-testid="participants">
+      <AvatarGroup>
+        {shown.map((user) => (
+          <Tooltip key={user.key}>
+            <TooltipTrigger asChild>
+              <Avatar className="border-2" style={{ borderColor: user.color }} data-testid="participant">
+                <AvatarImage src={user.avatar} alt="" />
+                <AvatarFallback
+                  className="text-xs font-semibold text-white"
+                  style={{ backgroundColor: user.color }}
+                >
+                  {participantInitial(user.name)}
+                </AvatarFallback>
+              </Avatar>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              {user.isSelf ? `${user.name} (you)` : user.name}
+            </TooltipContent>
+          </Tooltip>
+        ))}
+        {overflow > 0 && (
+          <AvatarGroupCount className="text-xs font-semibold">+{overflow}</AvatarGroupCount>
+        )}
+      </AvatarGroup>
     </div>
   );
 }
