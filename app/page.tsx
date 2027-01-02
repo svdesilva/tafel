@@ -215,8 +215,8 @@ export default async function Home() {
           </a>
           <a href={REPO}>GitHub</a>
           <a href="https://celesta-studio.netlify.app">Celesta</a>
-          <a href="https://velvetrope-ihnv.netlify.app">Velvetrope</a>
-          <a href="https://lapse-m48t.netlify.app">Lapse</a>
+          <a href="https://tryvelvetrope.netlify.app">Velvetrope</a>
+          <a href="https://trylapse.netlify.app">Lapse</a>
           <span className="route">VIE → ATL SFO OXF</span>
         </div>
       </footer>
