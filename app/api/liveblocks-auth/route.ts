@@ -5,6 +5,7 @@ import { getLiveblocks } from "@/lib/liveblocks";
 import { getBoard } from "@/lib/boards";
 import { decideRoomAccess, isDemoEnabled } from "@/lib/access";
 import { getUserColor } from "@/lib/colors";
+import { resolveBoardRole, roomAccessForRole, type RoomAccess } from "@/lib/permissions";
 import {
   GUEST_COOKIE,
   guestIdentity,
@@ -34,11 +35,18 @@ export async function POST(request: Request) {
     return new Response("Liveblocks is not configured on this deployment", { status: 503 });
   }
 
+  // Demo rooms are shared scratch space for everyone; boards grant access by
+  // role (owner edits, any other signed-in user views, see lib/permissions.ts).
+  let access: RoomAccess = "FULL_ACCESS";
   if (decision.kind === "board") {
     // Only rooms created through /api/boards can be joined. This stops a
     // signed-in user from minting arbitrary Liveblocks rooms.
     const board = await getBoard(roomId);
     if (!board) return new Response("Board not found", { status: 403 });
+
+    const granted = roomAccessForRole(resolveBoardRole(board, userId));
+    if (!granted) return new Response("Forbidden", { status: 403 });
+    access = granted;
   }
 
   const liveblocks = getLiveblocks();
@@ -54,7 +62,8 @@ export async function POST(request: Request) {
         color: getUserColor(userId),
       },
     });
-    session.allow(roomId, session.FULL_ACCESS);
+    // READ_ACCESS still allows presence, so viewers' cursors and avatars show up.
+    session.allow(roomId, session[access]);
     const { body: token, status } = await session.authorize();
     return new Response(token, { status });
   }

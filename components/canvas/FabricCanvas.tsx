@@ -16,18 +16,24 @@ import {
 import { nanoid } from "nanoid";
 import { throttle } from "lodash";
 import { useToolStore } from "@/store/useToolStore";
+import { useCanvasStore } from "@/store/useCanvasStore";
+import { clampZoom } from "@/lib/viewport";
 import { useBoardSync, type SyncObject } from "@/lib/sync/context";
 import {
   serializeFabricObject,
   buildArrowPath,
   getDeserializedFabricArgs,
+  cloneCanvasObject,
 } from "@/lib/fabricUtils";
 import { STICKY_NOTE_COLORS } from "@/lib/colors";
+import type { ShortcutAction } from "@/lib/keyboard";
 import { EXPORT_PNG_EVENT } from "@/lib/events";
 import type { CanvasObject } from "@/types/canvas";
 import LiveCursors from "./LiveCursors";
 import StickyNoteEditor from "./StickyNoteEditor";
 import type { EditingStickyState } from "./StickyNoteEditor";
+import KeyboardShortcutsHelp from "./KeyboardShortcutsHelp";
+import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 
 interface FabricWithData {
   data?: { id: string; type: string };
@@ -78,15 +84,22 @@ export default function FabricCanvas() {
   useEffect(() => { editingStickyRef.current = editingSticky; }, [editingSticky]);
 
   const sync = useBoardSync();
-  const { objects, addObject, updateObject } = sync;
+  const { objects, addObject, updateObject, removeObject, undo, redo, canWrite } = sync;
   // The canvas is wired up once, so its handlers read the adapter through a ref.
   const syncRef = useRef(sync);
   useEffect(() => { syncRef.current = sync; }, [sync]);
+
+  const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => { activeToolRef.current = activeTool; }, [activeTool]);
   useEffect(() => { strokeColorRef.current = strokeColor; }, [strokeColor]);
   useEffect(() => { fillColorRef.current = fillColor; }, [fillColor]);
   useEffect(() => { strokeWidthRef.current = strokeWidth; }, [strokeWidth]);
+
+  // Read-only sessions (docs/board-permissions.md): the server rejects writes,
+  // this just keeps the UI from offering them.
+  const canWriteRef = useRef(canWrite);
+  useEffect(() => { canWriteRef.current = canWrite; }, [canWrite]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const throttledUpdate = useCallback(
@@ -222,45 +235,20 @@ export default function FabricCanvas() {
     canvas.freeDrawingBrush.width = strokeWidthRef.current;
 
     fabricRef.current = canvas;
+    // Expose the instance to chrome outside this component (zoom controls).
+    useCanvasStore.getState().setCanvas(canvas);
 
     let isPanning = false;
     let spaceDown = false;
     let lastPanPoint = { x: 0, y: 0 };
 
+    // Space-to-pan is a held modifier rather than a shortcut, so it stays
+    // here; everything else goes through useKeyboardShortcuts below.
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code === "Space" && !spaceDown) {
         spaceDown = true;
         canvas.defaultCursor = "grab";
         canvas.selection = false;
-      }
-
-      if (
-        (e.key === "Delete" || e.key === "Backspace") &&
-        document.activeElement === document.body
-      ) {
-        const active = canvas.getActiveObjects();
-        active.forEach((obj) => {
-          const o = obj as unknown as FabricWithData;
-          if (o.data?.id) syncRef.current.removeObject(o.data.id);
-          canvas.remove(obj);
-        });
-        canvas.discardActiveObject();
-        canvas.renderAll();
-      }
-
-      // Skip shortcuts if a text object is being edited inline
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const activeObj = canvas.getActiveObject() as any;
-      if (activeObj?.isEditing) return;
-
-      const shortcuts: Record<string, string> = {
-        v: "select", s: "sticky-note", r: "rectangle",
-        c: "circle", a: "arrow", p: "pen", t: "text",
-      };
-      if (!e.ctrlKey && !e.metaKey && shortcuts[e.key]) {
-        useToolStore.getState().setActiveTool(
-          shortcuts[e.key] as import("@/types/canvas").ToolType
-        );
       }
     };
 
@@ -290,7 +278,7 @@ export default function FabricCanvas() {
       }
 
       const tool = activeToolRef.current;
-      if (tool === "select") return;
+      if (tool === "select" || !canWriteRef.current) return;
 
       if (tool === "sticky-note") {
         createStickyNote(pointer.x, pointer.y);
@@ -483,8 +471,9 @@ export default function FabricCanvas() {
       const we = e.e as WheelEvent;
       let zoom = canvas.getZoom();
       zoom *= 0.999 ** we.deltaY;
-      zoom = Math.min(Math.max(zoom, 0.1), 10);
+      zoom = clampZoom(zoom);
       canvas.zoomToPoint(new Point(we.offsetX, we.offsetY), zoom);
+      useCanvasStore.getState().setZoom(zoom);
       we.preventDefault();
       we.stopPropagation();
     });
@@ -630,11 +619,86 @@ export default function FabricCanvas() {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("resize", handleResize);
+      useCanvasStore.getState().setCanvas(null);
       canvas.dispose();
       fabricRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const deleteSelection = useCallback(() => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    canvas.getActiveObjects().forEach((obj) => {
+      const o = obj as unknown as FabricWithData;
+      if (o.data?.id) removeObject(o.data.id);
+      canvas.remove(obj);
+    });
+    canvas.discardActiveObject();
+    canvas.renderAll();
+  }, [removeObject]);
+
+  /** Duplicate from storage (not from Fabric) so the copy is identical for every participant. */
+  const duplicateSelection = useCallback(() => {
+    const canvas = fabricRef.current;
+    const snapshot = syncRef.current.objects;
+    if (!canvas || !snapshot) return;
+    const selected = new Set(
+      canvas
+        .getActiveObjects()
+        .map((obj) => (obj as unknown as FabricWithData).data?.id)
+        .filter((id): id is string => Boolean(id))
+    );
+    if (selected.size === 0) return;
+    // The adapter only exposes iteration, so look the selection up by id here.
+    snapshot.forEach((value, id) => {
+      if (!selected.has(id)) return;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const source = (typeof (value as any)?.toObject === "function" ? (value as any).toObject() : value) as CanvasObject;
+      addObject(cloneCanvasObject(source, { id: nanoid() }) as unknown as SyncObject);
+    });
+  }, [addObject]);
+
+  const handleShortcut = useCallback(
+    (action: ShortcutAction) => {
+      const canvas = fabricRef.current;
+      if (action.type === "toggle-help") {
+        setHelpOpen((open) => !open);
+        return;
+      }
+      // While the help dialog is open, only Esc (handled by the dialog) and "?" apply.
+      if (helpOpen) return false;
+      // Read-only viewers keep help and Esc; every editing shortcut is off.
+      if (!canWriteRef.current && action.type !== "escape") return false;
+
+      switch (action.type) {
+        case "set-tool":
+          useToolStore.getState().setActiveTool(action.tool);
+          return;
+        case "delete":
+          deleteSelection();
+          return;
+        case "duplicate":
+          duplicateSelection();
+          return;
+        case "undo":
+          undo();
+          return;
+        case "redo":
+          redo();
+          return;
+        case "escape":
+          if (editingStickyRef.current) commitStickyEditRef.current?.();
+          canvas?.discardActiveObject();
+          canvas?.renderAll();
+          useToolStore.getState().setActiveTool("select");
+          return;
+      }
+    },
+    [helpOpen, deleteSelection, duplicateSelection, undo, redo]
+  );
+
+  useKeyboardShortcuts({ onAction: handleShortcut });
 
   useEffect(() => {
     const canvas = fabricRef.current;
@@ -777,6 +841,27 @@ export default function FabricCanvas() {
     }
   }, [objects]);
 
+  // Viewers can pan and zoom but never select, drag or draw. Runs after the
+  // tool effect above so it wins when a shortcut tries to switch tools.
+  useEffect(() => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    if (canWrite) {
+      canvas.skipTargetFind = false;
+      return;
+    }
+    if (activeTool !== "select") {
+      useToolStore.getState().setActiveTool("select");
+      return;
+    }
+    canvas.isDrawingMode = false;
+    canvas.selection = false;
+    canvas.skipTargetFind = true;
+    canvas.defaultCursor = "default";
+    canvas.discardActiveObject();
+    canvas.requestRenderAll();
+  }, [canWrite, activeTool]);
+
   return (
     <div className="w-full h-full relative overflow-hidden">
       <canvas ref={canvasElRef} />
@@ -790,6 +875,7 @@ export default function FabricCanvas() {
         />
       )}
       <LiveCursors />
+      <KeyboardShortcutsHelp open={helpOpen} onOpenChange={setHelpOpen} />
     </div>
   );
 }

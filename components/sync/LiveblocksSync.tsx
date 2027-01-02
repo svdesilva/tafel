@@ -18,8 +18,25 @@ import {
 } from "@/liveblocks.config";
 import { BoardSyncContext, type BoardSync, type SyncObject } from "@/lib/sync/context";
 
+type ObjectsView = NonNullable<BoardSync["objects"]>;
+
+// Liveblocks 3.19+ returns a LiveMap from useStorage as a plain object
+// ({ [id]: value }); earlier versions returned a ReadonlyMap. The board reads
+// objects through forEach, so give it the same shape either way.
+function asObjectsView(objects: unknown): ObjectsView | null {
+  if (!objects) return null;
+  if (typeof (objects as ObjectsView).forEach === "function") return objects as ObjectsView;
+  const record = objects as Record<string, unknown>;
+  return {
+    forEach(callback) {
+      for (const [id, value] of Object.entries(record)) callback(value, id);
+    },
+  };
+}
+
 function Bridge({ children }: { children: React.ReactNode }) {
-  const objects = useStorage((root) => root.objects);
+  const rawObjects = useStorage((root) => root.objects);
+  const objects = useMemo(() => asObjectsView(rawObjects), [rawObjects]);
   const updatePresence = useUpdateMyPresence();
   const others = useOthers();
   const self = useSelf();
@@ -46,7 +63,7 @@ function Bridge({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<BoardSync>(
     () => ({
-      objects: objects ?? null,
+      objects,
       addObject,
       updateObject,
       removeObject,
@@ -69,6 +86,8 @@ function Bridge({ children }: { children: React.ReactNode }) {
       redo,
       canUndo,
       canRedo,
+      // Derived from the access the auth endpoint granted, so it cannot drift from the server.
+      canWrite: self?.canWrite ?? true,
     }),
     [objects, addObject, updateObject, removeObject, updatePresence, self, others, undo, redo, canUndo, canRedo]
   );

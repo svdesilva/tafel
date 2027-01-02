@@ -6,9 +6,11 @@ import { useEffect, useState } from "react";
 import { browserKV } from "@/lib/local/browser";
 import { SCRATCH_BOARD_ID, createBoard, getBoard, isValidBoardId } from "@/lib/local/store";
 import Canvas from "./Canvas";
+import ZoomControls from "./ZoomControls";
 import Toolbar from "./Toolbar";
 import Info from "./Info";
 import Participants from "./Participants";
+import RoomErrorReporter from "./RoomErrorReporter";
 
 interface RoomProps {
   /** Board ID (or the demo room ID in hosted mode). */
@@ -44,6 +46,7 @@ function Board({ roomId, demo, keyless }: RoomProps) {
       <Participants />
       <Toolbar />
       <Canvas />
+      <ZoomControls />
     </div>
   );
 }
@@ -99,6 +102,8 @@ export default function Room({ roomId, demo = false, keyless = false }: RoomProp
       roomId={roomId}
       fallback={<Status>{demo ? "Joining the demo board..." : "Connecting to board..."}</Status>}
     >
+      {/* Headless: must render inside the Liveblocks RoomProvider that LiveblocksSync sets up. */}
+      <RoomErrorReporter boardId={roomId} />
       <Board roomId={roomId} demo={demo} />
     </LiveblocksSync>
   );
