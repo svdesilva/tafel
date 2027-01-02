@@ -13,7 +13,7 @@
   "dependencies": {
     "@clerk/nextjs": "^6.38.0",
     "@liveblocks/client": "^3.14.0",
-    "@liveblocks/node": "^3.14.0",
+    "@liveblocks/node": "^3.19.5",
     "@liveblocks/react": "^3.14.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
