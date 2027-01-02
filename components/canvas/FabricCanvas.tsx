@@ -23,13 +23,17 @@ import {
   serializeFabricObject,
   buildArrowPath,
   getDeserializedFabricArgs,
+  cloneCanvasObject,
 } from "@/lib/fabricUtils";
 import { STICKY_NOTE_COLORS } from "@/lib/colors";
+import type { ShortcutAction } from "@/lib/keyboard";
 import { EXPORT_PNG_EVENT } from "@/lib/events";
 import type { CanvasObject } from "@/types/canvas";
 import LiveCursors from "./LiveCursors";
 import StickyNoteEditor from "./StickyNoteEditor";
 import type { EditingStickyState } from "./StickyNoteEditor";
+import KeyboardShortcutsHelp from "./KeyboardShortcutsHelp";
+import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 
 interface FabricWithData {
   data?: { id: string; type: string };
@@ -80,10 +84,12 @@ export default function FabricCanvas() {
   useEffect(() => { editingStickyRef.current = editingSticky; }, [editingSticky]);
 
   const sync = useBoardSync();
-  const { objects, addObject, updateObject } = sync;
+  const { objects, addObject, updateObject, removeObject, undo, redo } = sync;
   // The canvas is wired up once, so its handlers read the adapter through a ref.
   const syncRef = useRef(sync);
   useEffect(() => { syncRef.current = sync; }, [sync]);
+
+  const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => { activeToolRef.current = activeTool; }, [activeTool]);
   useEffect(() => { strokeColorRef.current = strokeColor; }, [strokeColor]);
@@ -231,40 +237,13 @@ export default function FabricCanvas() {
     let spaceDown = false;
     let lastPanPoint = { x: 0, y: 0 };
 
+    // Space-to-pan is a held modifier rather than a shortcut, so it stays
+    // here; everything else goes through useKeyboardShortcuts below.
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code === "Space" && !spaceDown) {
         spaceDown = true;
         canvas.defaultCursor = "grab";
         canvas.selection = false;
-      }
-
-      if (
-        (e.key === "Delete" || e.key === "Backspace") &&
-        document.activeElement === document.body
-      ) {
-        const active = canvas.getActiveObjects();
-        active.forEach((obj) => {
-          const o = obj as unknown as FabricWithData;
-          if (o.data?.id) syncRef.current.removeObject(o.data.id);
-          canvas.remove(obj);
-        });
-        canvas.discardActiveObject();
-        canvas.renderAll();
-      }
-
-      // Skip shortcuts if a text object is being edited inline
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const activeObj = canvas.getActiveObject() as any;
-      if (activeObj?.isEditing) return;
-
-      const shortcuts: Record<string, string> = {
-        v: "select", s: "sticky-note", r: "rectangle",
-        c: "circle", a: "arrow", p: "pen", t: "text",
-      };
-      if (!e.ctrlKey && !e.metaKey && shortcuts[e.key]) {
-        useToolStore.getState().setActiveTool(
-          shortcuts[e.key] as import("@/types/canvas").ToolType
-        );
       }
     };
 
@@ -642,6 +621,78 @@ export default function FabricCanvas() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const deleteSelection = useCallback(() => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    canvas.getActiveObjects().forEach((obj) => {
+      const o = obj as unknown as FabricWithData;
+      if (o.data?.id) removeObject(o.data.id);
+      canvas.remove(obj);
+    });
+    canvas.discardActiveObject();
+    canvas.renderAll();
+  }, [removeObject]);
+
+  /** Duplicate from storage (not from Fabric) so the copy is identical for every participant. */
+  const duplicateSelection = useCallback(() => {
+    const canvas = fabricRef.current;
+    const snapshot = syncRef.current.objects;
+    if (!canvas || !snapshot) return;
+    const selected = new Set(
+      canvas
+        .getActiveObjects()
+        .map((obj) => (obj as unknown as FabricWithData).data?.id)
+        .filter((id): id is string => Boolean(id))
+    );
+    if (selected.size === 0) return;
+    // The adapter only exposes iteration, so look the selection up by id here.
+    snapshot.forEach((value, id) => {
+      if (!selected.has(id)) return;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const source = (typeof (value as any)?.toObject === "function" ? (value as any).toObject() : value) as CanvasObject;
+      addObject(cloneCanvasObject(source, { id: nanoid() }) as unknown as SyncObject);
+    });
+  }, [addObject]);
+
+  const handleShortcut = useCallback(
+    (action: ShortcutAction) => {
+      const canvas = fabricRef.current;
+      if (action.type === "toggle-help") {
+        setHelpOpen((open) => !open);
+        return;
+      }
+      // While the help dialog is open, only Esc (handled by the dialog) and "?" apply.
+      if (helpOpen) return false;
+
+      switch (action.type) {
+        case "set-tool":
+          useToolStore.getState().setActiveTool(action.tool);
+          return;
+        case "delete":
+          deleteSelection();
+          return;
+        case "duplicate":
+          duplicateSelection();
+          return;
+        case "undo":
+          undo();
+          return;
+        case "redo":
+          redo();
+          return;
+        case "escape":
+          if (editingStickyRef.current) commitStickyEditRef.current?.();
+          canvas?.discardActiveObject();
+          canvas?.renderAll();
+          useToolStore.getState().setActiveTool("select");
+          return;
+      }
+    },
+    [helpOpen, deleteSelection, duplicateSelection, undo, redo]
+  );
+
+  useKeyboardShortcuts({ onAction: handleShortcut });
+
   useEffect(() => {
     const canvas = fabricRef.current;
     if (!canvas) return;
@@ -796,6 +847,7 @@ export default function FabricCanvas() {
         />
       )}
       <LiveCursors />
+      <KeyboardShortcutsHelp open={helpOpen} onOpenChange={setHelpOpen} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildArrowPath,
+  cloneCanvasObject,
   getDeserializedFabricArgs,
   serializeFabricObject,
 } from "@/lib/fabricUtils";
@@ -254,5 +255,53 @@ describe("getDeserializedFabricArgs", () => {
     );
 
     expect(reserialized).toMatchObject({ x: 10, y: 10, radius: 25, strokeWidth: 1 });
+  });
+});
+
+describe("cloneCanvasObject", () => {
+  it("copies the object with a new id, offset position and timestamp", () => {
+    const rect: RectObject = {
+      ...base,
+      type: "rectangle",
+      x: 10,
+      y: 20,
+      width: 30,
+      height: 40,
+      fill: "#fff",
+      stroke: "#000",
+      strokeWidth: 2,
+      rx: 6,
+    };
+
+    const copy = cloneCanvasObject(rect, { id: "obj_2", createdAt: 42 });
+
+    expect(copy).toEqual({ ...rect, id: "obj_2", x: 30, y: 40, createdAt: 42 });
+    expect(rect.id).toBe("obj_1");
+  });
+
+  it("shifts arrow endpoints together with the position", () => {
+    const arrow: ArrowObject = {
+      ...base,
+      type: "arrow",
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      stroke: "#000",
+      strokeWidth: 2,
+      x1: 0,
+      y1: 0,
+      x2: 50,
+      y2: 50,
+    };
+
+    expect(cloneCanvasObject(arrow, { id: "obj_2", dx: 5, dy: -5 })).toMatchObject({
+      x: 5,
+      y: -5,
+      x1: 5,
+      y1: -5,
+      x2: 55,
+      y2: 45,
+    });
   });
 });
