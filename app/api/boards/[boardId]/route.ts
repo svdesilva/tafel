@@ -2,12 +2,13 @@ import { isKeyless, keylessResponse } from "@/lib/mode";
 import { auth } from "@clerk/nextjs/server";
 import { deleteBoard, getBoard } from "@/lib/boards";
 import { isValidRoomId, isDemoRoom } from "@/lib/access";
+import { canEditBoard, canViewBoard, resolveBoardRole } from "@/lib/permissions";
 
 type Params = { params: Promise<{ boardId: string }> };
 
 // Any signed-in user with the link can open a board (that is how boards are
 // shared today), so any signed-in user may read its title. Only the owner may
-// delete it.
+// delete it. The rules live in lib/permissions.ts.
 export async function GET(_req: Request, { params }: Params) {
   if (isKeyless()) return keylessResponse();
   const { userId } = await auth();
@@ -21,11 +22,17 @@ export async function GET(_req: Request, { params }: Params) {
   const board = await getBoard(boardId);
   if (!board) return new Response("Not found", { status: 404 });
 
+  // Viewers need the metadata (title) to render the board chrome; the
+  // Liveblocks auth endpoint separately limits them to read-only storage.
+  const role = resolveBoardRole(board, userId);
+  if (!canViewBoard(role)) return new Response("Forbidden", { status: 403 });
+
   return Response.json({
     id: board.id,
     title: board.title,
     createdAt: board.createdAt,
-    isOwner: board.ownerId === userId,
+    isOwner: role === "owner",
+    role,
   });
 }
 
@@ -39,7 +46,9 @@ export async function DELETE(_req: Request, { params }: Params) {
 
   const board = await getBoard(boardId);
   if (!board) return new Response("Not found", { status: 404 });
-  if (board.ownerId !== userId) return new Response("Forbidden", { status: 403 });
+  if (!canEditBoard(resolveBoardRole(board, userId))) {
+    return new Response("Forbidden", { status: 403 });
+  }
 
   await deleteBoard(boardId);
   return new Response(null, { status: 204 });

@@ -86,6 +86,8 @@ function Bridge({ children }: { children: React.ReactNode }) {
       redo,
       canUndo,
       canRedo,
+      // Derived from the access the auth endpoint granted, so it cannot drift from the server.
+      canWrite: self?.canWrite ?? true,
     }),
     [objects, addObject, updateObject, removeObject, updatePresence, self, others, undo, redo, canUndo, canRedo]
   );

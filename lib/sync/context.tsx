@@ -34,6 +34,11 @@ export interface BoardSync {
   redo(): void;
   canUndo: boolean;
   canRedo: boolean;
+  /**
+   * False for read-only sessions (docs/board-permissions.md). The backend
+   * refuses writes either way; the UI uses this to stop offering them.
+   */
+  canWrite: boolean;
 }
 
 export const BoardSyncContext = createContext<BoardSync | null>(null);

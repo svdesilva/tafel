@@ -22,6 +22,7 @@ import {
 import { useBoardSync } from "@/lib/sync/context";
 import { EXPORT_PNG_EVENT } from "@/lib/events";
 import { cn } from "@/lib/utils";
+import ReadOnlyBanner from "./ReadOnlyBanner";
 
 const TOOLS: { type: ToolType; icon: React.ReactNode; label: string }[] = [
   { type: "select", icon: <MousePointer2 className="h-5 w-5" />, label: "Select (V)" },
@@ -67,7 +68,8 @@ export default function Toolbar() {
     setFillColor,
     setStrokeWidth,
   } = useToolStore();
-  const { undo, redo, canUndo, canRedo } = useBoardSync();
+  // canWrite is derived from the access the auth endpoint granted, so it cannot drift from the server.
+  const { undo, redo, canUndo, canRedo, canWrite } = useBoardSync();
 
   const exportPng = () =>
     window.dispatchEvent(
@@ -75,6 +77,8 @@ export default function Toolbar() {
         detail: { title: document.querySelector<HTMLElement>("[data-board-title]")?.dataset.boardTitle },
       })
     );
+
+  if (!canWrite) return <ReadOnlyBanner />;
 
   return (
     <div className="absolute left-4 top-20 z-10 flex flex-col gap-3 glass sm px-3 py-3">

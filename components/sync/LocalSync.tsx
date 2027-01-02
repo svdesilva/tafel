@@ -35,6 +35,8 @@ function Connected({ room, children }: { room: LocalRoom; children: React.ReactN
       undo: room.undo,
       redo: room.redo,
       self: room.self,
+      // Keyless boards live in this browser, so the visitor always owns them.
+      canWrite: true,
     }),
     [room]
   );
