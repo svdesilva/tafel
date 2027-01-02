@@ -124,6 +124,7 @@ In hosted mode, identity stays in Clerk; **collaborative state and the board lis
 - **Secrets:** never commit keys; use `.env.local` (gitignored) and CI secrets for deploy targets.
 - **Environment:** start from `.env.example` when present; document new variables when they are introduced.
 - **Dependencies:** run `npm audit` before meaningful releases; treat major upgrades as scheduled risk.
+- **Client error reporting:** auth, room-join and sync failures on the board page go through `lib/report-error.ts` as structured reports (`kind`, message, small context, URL, timestamp). They always hit the console; set `NEXT_PUBLIC_ERROR_REPORT_URL` to also POST them to an ingestion endpoint via `navigator.sendBeacon`. Reports never include document contents or keys.
 
 ---
 
@@ -170,6 +171,7 @@ npm run build   # needs no environment variables
 - Drawing tools: sticky notes, rectangles, circles, arrows, freehand pen, text
 - Undo / redo, PNG export of the whole board
 - Participant avatars and live cursors
+- Keyboard shortcuts for tools and editing (press `?` on a board for the full list)
 
 ---
 

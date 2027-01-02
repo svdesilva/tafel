@@ -9,6 +9,7 @@ import Canvas from "./Canvas";
 import Toolbar from "./Toolbar";
 import Info from "./Info";
 import Participants from "./Participants";
+import RoomErrorReporter from "./RoomErrorReporter";
 
 interface RoomProps {
   /** Board ID (or the demo room ID in hosted mode). */
@@ -99,6 +100,8 @@ export default function Room({ roomId, demo = false, keyless = false }: RoomProp
       roomId={roomId}
       fallback={<Status>{demo ? "Joining the demo board..." : "Connecting to board..."}</Status>}
     >
+      {/* Headless: must render inside the Liveblocks RoomProvider that LiveblocksSync sets up. */}
+      <RoomErrorReporter boardId={roomId} />
       <Board roomId={roomId} demo={demo} />
     </LiveblocksSync>
   );
